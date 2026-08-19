@@ -1,0 +1,1273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>动画表情 · Face Playground</title>
+<style>
+  :root{--panel:#14161a;--panel2:#1c1f25;--line:#2b3038;--txt:#e8ecf2;--dim:#8b93a1;--acc:#6ee7ff}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:#000;color:var(--txt);overflow:hidden;
+    font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  #stage{position:fixed;inset:0}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+
+  #panel{position:fixed;top:0;right:0;height:100%;width:318px;z-index:10;
+    background:rgba(20,22,26,.88);backdrop-filter:blur(18px) saturate(140%);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);border-left:1px solid var(--line);
+    display:flex;flex-direction:column;transition:transform .32s cubic-bezier(.4,0,.2,1)}
+  body.hide-ui #panel{transform:translateX(100%)}
+  #panel header{padding:13px 16px 11px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:8px;flex:0 0 auto}
+  #panel header h1{font-size:13px;margin:0;letter-spacing:.08em;font-weight:600}
+  #panel header .sub{font-size:11px;color:var(--dim);margin-left:auto;font-variant-numeric:tabular-nums}
+  #scroll{overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 18px;flex:1 1 auto}
+  #scroll::-webkit-scrollbar{width:8px}
+  #scroll::-webkit-scrollbar-thumb{background:#2f353e;border-radius:8px}
+
+  .group{margin-top:15px}
+  .group>.gt{font-size:11px;color:var(--dim);letter-spacing:.14em;margin:0 0 8px;
+    display:flex;align-items:center;gap:8px}
+  .group>.gt::after{content:"";flex:1;height:1px;background:var(--line)}
+  .group>.gt{cursor:pointer;user-select:none;-webkit-user-select:none}
+  .group>.gt::before{content:"▾";font-size:9px;color:#5a6270;margin-right:1px}
+  .group.collapsed>.gt::before{content:"▸"}
+  .group>.gt:hover{color:#cfd6e0}
+  .group.collapsed .gbody{display:none}
+  .group.sub{margin-top:11px}
+  .group.sub>.gt{font-size:10px;letter-spacing:.12em}
+  .gbody>.group.sub:first-of-type{margin-top:9px}
+  .subrows{margin-bottom:2px}
+
+  .row{margin-bottom:8px}
+  .row .lab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}
+  .row .lab span:first-child{color:#cfd6e0}
+  .row .lab span:last-child{color:var(--dim);font-variant-numeric:tabular-nums;font-size:11px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;cursor:pointer;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:#333944}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;
+    background:var(--txt);margin-top:-5px;border:0;transition:box-shadow .15s}
+  input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 5px rgba(110,231,255,.18)}
+  input[type=color]{-webkit-appearance:none;appearance:none;border:1px solid var(--line);border-radius:7px;
+    width:100%;height:26px;padding:2px;background:var(--panel2);cursor:pointer}
+  input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+  input[type=color]::-webkit-color-swatch{border:0;border-radius:5px}
+  .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+  .toggle{display:flex;align-items:center;justify-content:space-between;padding:4px 0;color:#cfd6e0}
+  .sw{position:relative;width:36px;height:20px;border-radius:20px;background:#333944;transition:.18s;flex:0 0 auto;cursor:pointer}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#8b93a1;transition:.18s}
+  .sw.on{background:rgba(110,231,255,.25)}
+  .sw.on::after{left:18px;background:var(--acc)}
+
+  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .chip{border:1px solid var(--line);background:var(--panel2);color:#cfd6e0;border-radius:8px;
+    padding:7px 3px;font-size:12px;cursor:pointer;text-align:center;transition:.15s;
+    display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2;position:relative;overflow:hidden}
+  .chip small{font-size:9px;color:#666e7b}
+  .chip:hover{border-color:#3d4552;background:#232830}
+  .chip.on{background:rgba(110,231,255,.14);border-color:rgba(110,231,255,.5);color:#fff}
+  .chip.on small{color:var(--acc)}
+  .chip .bar{position:absolute;left:0;bottom:0;height:2px;background:var(--acc);width:0;transition:none}
+
+  .seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--panel2);
+    border:1px solid var(--line);border-radius:9px;padding:3px}
+  .seg3 button{border:0;background:transparent;color:var(--dim);border-radius:6px;padding:6px 2px;
+    font-size:11px;cursor:pointer;transition:.15s;line-height:1.25}
+  .seg3 button.on{background:#2e343d;color:#fff}
+
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+  .btn{border:1px solid var(--line);background:var(--panel2);color:#cfd6e0;border-radius:8px;
+    padding:8px 6px;font-size:12px;cursor:pointer;transition:.15s}
+  .btn:hover{background:#252b34;color:#fff}
+  .btn.on{background:rgba(110,231,255,.16);border-color:rgba(110,231,255,.5);color:#fff}
+  .btn.rec.on{background:rgba(255,90,90,.16);border-color:rgba(255,90,90,.5);color:#ff9b9b}
+  .phase{font-size:11px;color:var(--dim);margin-top:6px;font-variant-numeric:tabular-nums}
+  .phase b{color:var(--acc);font-weight:500}
+
+  #handle{position:fixed;top:14px;right:14px;z-index:11;width:34px;height:34px;border-radius:9px;
+    border:1px solid var(--line);background:rgba(20,22,26,.8);backdrop-filter:blur(12px);
+    color:var(--txt);cursor:pointer;display:none;align-items:center;justify-content:center;font-size:15px}
+  body.hide-ui #handle{display:flex}
+  #hint{position:fixed;left:16px;bottom:14px;z-index:9;color:#4a515c;font-size:11px;pointer-events:none;transition:opacity .4s}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);z-index:20;
+    background:rgba(20,22,26,.94);border:1px solid var(--line);color:var(--txt);
+    padding:8px 14px;border-radius:9px;font-size:12px;opacity:0;pointer-events:none;transition:.25s}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+
+
+  /* ===== 点阵调节盘（面板内）===== */
+  #pad{display:flex;flex-direction:column;align-items:center;gap:11px;margin-top:9px;
+    user-select:none;-webkit-user-select:none}
+  #padBox{position:relative;width:100%;aspect-ratio:1;border-radius:34px;cursor:grab;
+    background:linear-gradient(158deg,#efe6dc 0%,#cfc9c4 30%,#8f8f96 62%,#26262e 100%);
+    border:1px solid rgba(255,255,255,.5);
+    box-shadow:0 10px 26px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.7),
+               inset 0 -1px 0 rgba(0,0,0,.25);
+    touch-action:none;overflow:hidden}
+  #padBox:active{cursor:grabbing}
+  .pdot{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;
+    background:rgba(255,255,255,.34);transition:background .18s}
+  .pdot.cross{background:rgba(255,255,255,.7)}
+  .pdot.q{background:transparent;border:2px solid rgba(255,255,255,.92);
+    width:14px;height:14px;margin:-7px 0 0 -7px}
+  #padPuck{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;
+    background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.4), 0 0 0 6px rgba(255,255,255,.12);
+    pointer-events:none;transition:left .26s cubic-bezier(.3,1.35,.4,1),
+      top .26s cubic-bezier(.3,1.35,.4,1), transform .16s}
+  #padPuck.drag{transition:transform .16s;transform:scale(1.18)}
+  #padName{position:absolute;left:0;right:0;bottom:11px;text-align:center;font-size:11px;
+    color:rgba(255,255,255,.9);letter-spacing:.06em;pointer-events:none;
+    text-shadow:0 1px 3px rgba(0,0,0,.55)}
+  #padSw{width:100%;max-width:190px;height:44px;border-radius:22px;cursor:pointer;position:relative;
+    background:linear-gradient(120deg,#efe6dc,#d9d4cf 55%,#c9c4c0);
+    border:1px solid rgba(255,255,255,.55);
+    box-shadow:0 6px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.8);
+    transition:background .25s}
+  #padSw i{position:absolute;top:4px;left:4px;width:36px;height:34px;border-radius:18px;background:#fff;
+    box-shadow:0 3px 7px rgba(0,0,0,.28);transition:left .28s cubic-bezier(.3,1.3,.4,1)}
+  #padSw.on i{left:calc(100% - 40px)}
+  #padSw.on{background:linear-gradient(120deg,#dfe7ef,#c3cfdb 55%,#aab6c4)}
+  #padSw span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:11px;color:rgba(40,40,46,.66);letter-spacing:.05em;pointer-events:none}
+  @media (max-width:760px){
+    #panel{width:100%;height:58vh;top:auto;bottom:0;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0}
+    body.hide-ui #panel{transform:translateY(100%)}
+    .chips{grid-template-columns:repeat(4,1fr)}
+    #hint{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv"></canvas></div>
+<button id="handle" title="显示面板 (H)">☰</button>
+<div id="hint" data-zh="1–9 切换表情 · R 播放序列 · 空格 暂停 · H 隐藏面板 · 点击画面 反应一下">1–9 切换表情 · R 播放序列 · 空格 暂停 · H 隐藏面板 · 点击画面 反应一下</div>
+<div id="toast"></div>
+
+
+<aside id="panel">
+  <header>
+    <h1 data-zh="动画表情">动画表情</h1><span class="sub" id="fps">—</span>
+    <button class="btn" id="langBtn" style="padding:4px 8px">EN</button>
+    <button class="btn" id="collapse" style="padding:4px 9px" data-zh="隐藏">隐藏</button>
+  </header>
+  <div id="scroll">
+    <div class="group">
+      <p class="gt" data-zh="调节盘">调节盘</p>
+      <div id="pad">
+        <div id="padBox"><div id="padPuck"></div><div id="padName"></div></div>
+        <div id="padSw"><i></i><span data-zh="空闲时自然演">空闲时自然演</span></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="gt" data-zh="播放">播放</p>
+      <div class="btns" style="margin-top:0">
+        <button class="btn" id="gifBtn" style="grid-column:1/-1">▶ 怀旧（12.5s 循环）</button>
+        <button class="btn" id="tourBtn" style="grid-column:1/-1">▶ 全部表情依次播放</button>
+        <button class="btn" id="natBtn" style="grid-column:1/-1">▶ 自然模式（随机表情随机时长）</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="gt" data-zh="表情">表情</p>
+      <div class="chips" id="exprChips"></div>
+      <div class="phase" id="phaseInfo"></div>
+      <div class="toggle" style="margin-top:6px"><span data-zh="自动切换表情">自动切换表情</span><div class="sw" data-key="autoExpr"></div></div>
+      <div id="autoEveryRow"></div>
+    </div>
+
+    <div class="group">
+      <p class="gt" data-zh="进出场">进出场</p>
+      <div class="seg3" id="transSeg">
+        <button data-v="stage"><span data-zh="收放过渡">收放过渡</span><br><small style="color:#666e7b" data-zh="出场→进场">出场→进场</small></button>
+        <button data-v="morph"><span data-zh="直接形变">直接形变</span><br><small style="color:#666e7b" data-zh="A→B 变形">A→B 变形</small></button>
+        <button data-v="fade"><span data-zh="淡出淡入">淡出淡入</span><br><small style="color:#666e7b" data-zh="切黑再出">切黑再出</small></button>
+      </div>
+      <div id="animRows"></div>
+    </div>
+
+    <div class="group"><p class="gt" data-zh="预设">预设</p>
+      <div class="chips" id="presetChips" style="grid-template-columns:repeat(2,1fr)"></div></div>
+
+    <div class="group"><p class="gt" data-zh="眼睛">眼睛</p><div id="gEye"></div></div>
+    <div class="group"><p class="gt" data-zh="嘴巴">嘴巴</p><div id="gMouth"></div></div>
+    <div class="group"><p class="gt" data-zh="颜色">颜色</p><div id="gColor"></div></div>
+    <div class="group"><p class="gt" data-zh="身体">身体</p><div id="gBody"></div></div>
+    <div class="group"><p class="gt" data-zh="动态">动态</p><div id="gMotion"></div></div>
+
+    <div class="group"><p class="gt" data-zh="导出">导出</p>
+      <div class="btns">
+        <button class="btn" id="copyCfg" data-zh="复制配置">复制配置</button>
+        <button class="btn" id="copyLink" data-zh="复制链接">复制链接</button>
+        <button class="btn" id="pngBtn" data-zh="导出 PNG">导出 PNG</button>
+        <button class="btn rec" id="recBtn" data-zh="录制 13s">录制 13s</button>
+        <button class="btn" id="resetBtn" style="grid-column:1/-1" data-zh="恢复默认">恢复默认</button>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<script>
+(()=>{
+"use strict";
+const TAU=Math.PI*2, D2R=Math.PI/180;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const lerp=(a,b,u)=>a+(b-a)*u;
+const approach=(c,t,dt,k)=>c+(t-c)*(1-Math.exp(-k*dt));
+const rand=(a,b)=>a+Math.random()*(b-a);
+/* 缓动：POP 取自原片大口弹出的实测速度曲线；SS 为平滑 S 曲线 */
+const SS  = u=>u*u*(3-2*u);
+const POP = u=>SS(u)*.55+u*.45;
+const OUTC= u=>1-Math.pow(1-u,2.4);
+const EASE={pop:POP,ss:SS,out:OUTC,lin:u=>u};
+
+/* ===== 原片实测（400×300，min 边 = 300，脸心 200,150）=====
+   圆眼 ⌀46 → .1533 | 眼距 161 → .5367 | 眼心 y 90.5 → -.198
+   大口 外径 207 → R .345 | 环粗 14 → .135R | 口心 y 184.5 → +.115
+   舌 椭圆 (0,+.46R) rx .72R ry .40R | 牙位见 TEETH
+   笑弧 宽 44 → .147 | 下垂 4.5px | 线粗 4.5 → .015
+   环 #EB4100 · 口内舌 #EF7D71 · 吐出的舌 #EC301A                    */
+const TEETH_TOP=[[-.52,.23],[-.19,.30],[.23,.32],[.57,.20]];   // [x中/R, 宽/R]
+const TEETH_BOT=[[-.43,.28],[.35,.29]];
+
+const DEFAULTS={
+  eyeSize:.1533, aspect:1, round:1, gap:.5367, eyeY:-.198, glow:0,
+  eyeColor:'#ffffff', bg:'#000000', inkColor:'#ffffff',
+  ringColor:'#eb4100', tongueColor:'#ef7d71', outTongue:'#ec301a', mouthInner:'#000000',
+  mouthSize:1, mouthY:.087, stroke:.019,
+  body:false, bodyColor:'#0e0f12', bodySize:.42, wobble:.035,
+  blinkRate:14, blinkSpeed:1, lookRate:1, lookRange:.055,
+  floatAmp:.010, floatSpeed:1, breath:.024, jitter:.30, tilt:.5, spring:15,
+  follow:true, hop:true, autoExpr:false, autoEvery:4,
+  transition:'stage', animScale:1, fadeTime:.13
+};
+const cfg=Object.assign({},DEFAULTS);
+
+/* ===== 表情模型 =====
+   眼 sx sy 缩放 | lidT 上眼皮 | lidB 下眼皮 | lidA 斜角 | rot 旋转
+      dx dy 位移 | gapMul 间距 | heart cross 特殊形
+   嘴 smile 笑弧 | frown 下弯 | drool 口水 | tongue 舌 | roar 大口 | o 圆嘴
+      mw 宽 | md 弧深 | mdy 上下                                          */
+const EYE0={sx:1,sy:1,lidT:0,lidB:0,lidA:0,rot:0,dx:0,dy:0,gapMul:1,heart:0,cross:0,arc:0};
+const MOU0={smile:0,frown:0,drool:0,tongue:0,roar:0,o:0,mw:1,md:1,mdy:0,rot:0,th:1};
+/* 每个部件所属的动画通道：眼睛、线条嘴、口水、舌头、大口 各自有独立时序 */
+const CH={smile:'lip',frown:'lip',o:'lip',mw:'lip',md:'lip',mdy:'lip',rot:'lip',th:'lip',
+          drool:'drool',tongue:'tongue',roar:'roar'};
+const mk=(label,key,L,R,M,gif,opt)=>Object.assign(
+  {label,key,gif:!!gif,tin:.28,tout:.22,part:{},
+   L:Object.assign({},EYE0,L), R:Object.assign({},EYE0,L,R), M:Object.assign({},MOU0,M)},opt);
+
+const EXPR={
+  /* —— 原片里的 7 种（时序按逐帧实测）—— */
+  idle    : mk('待机','1',{},null,{},1,{tin:.24,tout:.18}),
+  wink    : mk('挤眼','2',{sx:.98,sy:.78,dx:.005,dy:.058,rot:9,lidT:.10},
+                          {sx:.96,sy:1.26,dx:-.017,dy:-.110,rot:0,lidT:0},{},1,{tin:.26,tout:.20}),
+  squint  : mk('眯眼笑','3',{lidT:.826},null,{},1,
+             {tin:.51,tout:.34,part:{eye:{ease:'ss'}}}),                    // 实测 0.51s 闭上
+  roar    : mk('打哈欠','4',{lidT:.826,dy:-.168},null,{roar:1},1,
+             {tin:.36,tout:.30,
+              part:{eye:{tin:.25,tout:.28,ease:'ss'},
+                    roar:{din:.06,tin:.30,tout:.27,ease:'pop'}}}),          // 张开0.30 保持0.70 合上0.27
+  drool   : mk('流口水','5',{},null,{smile:1},1,{tin:.22,tout:.34,seq:'drool'}),
+  tongue  : mk('舔一圈','6',{},null,{smile:1,tongue:1,mw:2.13,md:7.15,mdy:-.082,rot:-14},1,
+             {tin:.50,tout:.26,
+              part:{lip:{tin:.22},tongue:{din:.04,tin:.46,tout:.14,ease:'lin'}}}),
+  smile   : mk('微笑','7',{},null,{smile:1,rot:-4},1,{tin:.30,tout:.24}),
+  peek    : mk('偷看','p',{lidT:.22},null,{},0,{tin:.34,tout:.30,peek:1,part:{eye:{ease:'ss'}}}),
+  /* —— 扩展 —— */
+  surprise: mk('惊讶','8',{sx:1.28,sy:1.42},null,{o:1,mw:1,th:2.4},0,{tin:.18,tout:.20,part:{eye:{ease:'out'}}}),
+  sad     : mk('难过','9',{lidT:.28,lidA:-17,dy:.014},null,{frown:1},0,{tin:.42,tout:.30}),
+  angry   : mk('生气','0',{lidT:.34,lidA:20,gapMul:.94},null,{frown:1,mw:.8},0,{tin:.22,tout:.26}),
+  sleepy  : mk('困倦','q',{lidT:.62,dy:.020},null,{o:.6,mw:.8,th:1.8,mdy:.01},0,{tin:.60,tout:.34}),
+  doubt   : mk('怀疑','w',{lidT:.46,lidA:9,gapMul:.90},null,{smile:.7,mw:.7},0,{tin:.34,tout:.26}),
+  blinkR  : mk('单眼眨','e',{},{lidT:.94},{smile:1},0,{tin:.20,tout:.20}),
+  love    : mk('爱心','a',{heart:1,sx:1.25,sy:1.25},null,{smile:1,mw:1.2},0,{tin:.30,tout:.24}),
+  dizzy   : mk('晕','t',{cross:1,sx:1.15,sy:1.15},null,{o:.8,mw:.95,th:2},0,{tin:.26,tout:.24})
+};
+/* 流口水全过程关键帧（视频 502→610 帧 = 3.6s）
+   列：t | 弧宽 | 弧深 | 线宽倍数 | 倾斜 | 上下 | 口水 | 舌头 | 舔的进度
+   实测：线宽 0.098→0.346 眼径（3.5×）；口水长到 2.19 眼径；舌头一出来 0.17s 内把口水舔没 */
+const SEQ={drool:[
+  [0.00, 1.00, 1.00, 1.0,  -3,  0.000, 0, 0, 0.00],
+  [0.30, 1.05, 1.00, 1.0,  -3,  0.000, 0, 0, 0.00],
+  [2.20, 1.15, 1.00, 3.5,  -3,  0.000, 1, 0, 0.00],
+  [2.45, 1.15, 1.00, 3.5,  -3,  0.000, 1, 0, 0.00],
+  [2.60, 2.13, 7.15, 1.0, -14, -0.082, 0, 1, 0.05],
+  [2.86, 2.13, 7.15, 1.0, -14, -0.082, 0, 1, 1.00],
+  [3.02, 2.13, 7.15, 1.0, -14, -0.082, 0, 0, 1.00],
+  [3.40, 1.00, 1.00, 1.0,  -4,  0.000, 0, 0, 1.00]
+]};
+const SEQ_KEYS=['mw','md','th','rot','mdy','drool','tongue','lick'];
+function seqAt(name,u){
+  const K=SEQ[name], last=K[K.length-1];
+  if(u>=last[0]) u=last[0];
+  let i=0; while(i<K.length-2&&K[i+1][0]<u) i++;
+  const a=K[i], b=K[i+1], f=SS(clamp((u-a[0])/(b[0]-a[0]||1),0,1));
+  const r={smile:1};
+  SEQ_KEYS.forEach((k,n)=>r[k]=lerp(a[n+1],b[n+1],f));
+  return r;
+}
+/* 原片段落时长（秒），与 GIF 的 7 段一致 */
+const GIF_SEQ=[['idle',.42],['wink',1.32],['idle',1.65],['idle',1.41],
+               ['idle',.75],['squint',.72],['roar',2.10],
+               ['drool',3.55],['smile',1.05]];
+
+const PRESETS={
+  '默认'  : {},
+  '极简'  : {eyeSize:.14,stroke:.016,glow:0,transition:'morph',animScale:.8},
+  '机器人': {bg:'#070b12',eyeColor:'#6ee7ff',inkColor:'#6ee7ff',eyeSize:.13,aspect:1.5,round:.45,
+             gap:.46,eyeY:-.05,glow:26,blinkRate:8,jitter:.6,transition:'stage',animScale:.7},
+  '果冻'  : {bg:'#f4f4f4',eyeColor:'#ffffff',inkColor:'#ffffff',mouthInner:'#0a0a0a',
+             eyeSize:.075,aspect:.55,gap:.115,eyeY:-.055,mouthY:.03,mouthSize:.42,stroke:.013,
+             body:true,bodyColor:'#0a0a0a',bodySize:.30,wobble:.045,floatAmp:.02,transition:'morph'}
+};
+
+const CONTROLS={
+  animRows:[['animScale','动画时长',.3,2.5,.05,v=>v.toFixed(2)+'×'],
+            ['fadeTime','淡入淡出时长',.04,.6,.01,v=>v.toFixed(2)+'s']],
+  gEye:[['eyeSize','眼睛大小',.03,.34,.001,v=>v.toFixed(3)],
+        ['aspect','宽高比',.25,2.6,.01,v=>v.toFixed(2)],
+        ['round','圆角',0,1,.01,v=>Math.round(v*100)+'%'],
+        ['gap','间距',0,1.1,.005,v=>v.toFixed(3)],
+        ['eyeY','垂直位置',-.42,.42,.005,v=>v.toFixed(3)],
+        ['glow','发光',0,60,1,v=>v|0]],
+  gMouth:[['mouthSize','嘴巴大小',.2,2,.01,v=>v.toFixed(2)+'×'],
+          ['mouthY','嘴巴位置',-.05,.35,.005,v=>v.toFixed(3)],
+          ['stroke','线条粗细',.006,.06,.001,v=>v.toFixed(3)]],
+  gColor:[['@color']],
+  gBody:[['@toggle','body','显示身体'],
+         ['bodySize','身体大小',.12,.75,.005,v=>v.toFixed(3)],
+         ['wobble','果冻抖动',0,.16,.002,v=>v.toFixed(3)]],
+  gMotion:[['blinkRate','眨眼频率',0,45,1,v=>(v|0)+T('/分')],
+           ['blinkSpeed','眨眼速度',.4,2.6,.05,v=>v.toFixed(2)+'×'],
+           ['lookRate','视线活跃度',0,3,.05,v=>v.toFixed(2)+'×'],
+           ['lookRange','视线幅度',0,.16,.002,v=>v.toFixed(3)],
+           ['floatAmp','漂浮幅度',0,.06,.001,v=>v.toFixed(3)],
+           ['floatSpeed','漂浮速度',.1,3,.05,v=>v.toFixed(2)+'×'],
+           ['breath','呼吸',0,.12,.002,v=>v.toFixed(3)],
+           ['jitter','微抖动',0,1.5,.02,v=>v.toFixed(2)],
+           ['tilt','歪头',0,1.6,.02,v=>v.toFixed(2)],
+           ['spring','形变速度',3,30,.5,v=>v.toFixed(1)],
+           ['@toggle','follow','眼睛跟随鼠标'],
+           ['@toggle','hop','偶尔弹跳']]
+};
+
+
+/* ================= 中 / EN ================= */
+let lang='zh'; try{ lang=localStorage.getItem('face-lang')||'zh'; }catch(e){}
+const DICT={
+ '动画表情':'Animated Face','隐藏':'Hide',
+ '调节盘':'Dial','播放':'Playback','表情':'Expressions','自定义':'Custom',
+ '▶ 怀旧（12.5s 循环）':'▶ Nostalgia (12.5s loop)','■ 停止（正在播放怀旧）':'■ Stop (Nostalgia)',
+ '▶ 全部表情依次播放':'▶ Play all in order','■ 停止（正在巡演全部表情）':'■ Stop (Playing all)',
+ '▶ 自然模式（随机表情随机时长）':'▶ Natural (random)','■ 停止（正在自然播放）':'■ Stop (Natural)',
+ '按怀旧序列播放':'Playing the nostalgia sequence','全部表情依次播放':'Playing all in order',
+ '自然模式：随机表情、随机时长':'Natural: random picks, random timing',
+ '偷看':'Peek','待机':'Idle','挤眼':'Squint wink','眯眼笑':'Happy squint','打哈欠':'Yawn','流口水':'Drool',
+ '舔一圈':'Lick','微笑':'Smile','惊讶':'Surprised','难过':'Sad','生气':'Angry','困倦':'Sleepy',
+ '怀疑':'Doubtful','单眼眨':'Wink','爱心':'Heart','晕':'Dizzy',
+ '阶段':'Phase','进场':'In','保持':'Hold','出场':'Out',
+ '自动切换表情':'Auto-cycle','切换间隔':'Interval',
+ '进出场':'Transition','收放过渡':'Retract & enter','出场→进场':'out → in',
+ '直接形变':'Morph','A→B 变形':'A → B','淡出淡入':'Fade','切黑再出':'through black',
+ '动画时长':'Anim duration','淡入淡出时长':'Fade duration',
+ '预设':'Presets','默认':'Default','极简':'Minimal','机器人':'Robot','果冻':'Jelly',
+ '眼睛':'Eyes','眼睛大小':'Eye size','宽高比':'Aspect','圆角':'Roundness','间距':'Spacing',
+ '垂直位置':'Vertical','发光':'Glow',
+ '嘴巴':'Mouth','嘴巴大小':'Mouth size','嘴巴位置':'Mouth position','线条粗细':'Stroke width',
+ '颜色':'Colors','背景':'Background','嘴线':'Mouth line','大口环':'Ring','大口舌':'Inner tongue',
+ '吐出的舌':'Tongue','口腔':'Cavity','身体':'Body',
+ '显示身体':'Show body','身体大小':'Body size','果冻抖动':'Wobble',
+ '动态':'Motion','眨眼频率':'Blink rate','眨眼速度':'Blink speed','视线活跃度':'Gaze rate',
+ '视线幅度':'Gaze range','漂浮幅度':'Float','漂浮速度':'Float speed','呼吸':'Breathe',
+ '微抖动':'Jitter','歪头':'Head tilt','形变速度':'Morph speed','眼睛跟随鼠标':'Follow cursor',
+ '偶尔弹跳':'Occasional hop','/分':'/min',
+ '导出':'Export','复制配置':'Copy config','复制链接':'Copy link','导出 PNG':'Export PNG',
+ '录制 13s':'Record 13s','恢复默认':'Reset',
+ '已暂停':'Paused','继续':'Resumed','配置已复制':'Config copied','复制失败':'Copy failed',
+ '链接已复制':'Link copied','已导出 PNG':'PNG saved','已导出 WebM':'WebM saved',
+ '当前浏览器不支持录制':'Recording not supported here','已恢复默认':'Reset to defaults',
+ '已应用：':'Applied: ','录制中 ':'Recording ',
+ '1–9 切换表情 · R 播放序列 · 空格 暂停 · H 隐藏面板 · 点击画面 反应一下':
+ '1–9 expressions · R play · Space pause · H panel · click the face to poke'
+};
+const T=s=>lang==='en'?(DICT[s]||s):s;
+function applyLang(){
+  document.querySelectorAll('[data-zh]').forEach(el=>{ el.textContent=T(el.dataset.zh); });
+  document.documentElement.lang=lang==='en'?'en':'zh-CN';
+  const b=document.getElementById('langBtn'); if(b) b.textContent=lang==='en'?'中':'EN';
+  if(typeof syncPlayBtns==='function') syncPlayBtns();
+  if(typeof syncUI==='function') syncUI();
+}
+
+/* ================= 画布 ================= */
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const off=document.createElement('canvas'), octx=off.getContext('2d');
+let W=0,H=0,DPR=1,S=0;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2.5);
+  W=cv.clientWidth;H=cv.clientHeight;
+  for(const c of [cv,off]){c.width=Math.max(1,Math.round(W*DPR));c.height=Math.max(1,Math.round(H*DPR));}
+  S=Math.min(W,H);
+}
+new ResizeObserver(resize).observe(cv); resize();
+if(!ctx.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    r=Math.min(typeof r==='number'?r:r[0],Math.abs(w)/2,Math.abs(h)/2);
+    this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);
+    this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;};
+}
+
+/* ================= 状态 ================= */
+const IN='in',HOLD='hold',OUT='out';
+let expr='idle', pendingExpr=null, phase=HOLD, pt=0;
+let paused=false, t=0, last=performance.now()/1000;
+const eyeS=[Object.assign({},EYE0),Object.assign({},EYE0)];   // 实际渲染用（morph 模式下带弹簧）
+const mouS=Object.assign({},MOU0);
+const gaze={x:0,y:0}, gazeT={x:0,y:0};
+let nextLook=0,nextBlink=1.2,nextHop=rand(6,12),nextAuto=cfg.autoEvery;
+let blink={on:false,p:0,dur:.16,queue:0}, hop={v:0,y:0};
+let pointer={x:0,y:0,active:false};
+let clickN=0,lastClick=0;
+let faceAlpha=1, fadePhase=null;
+let play=null;                                                // {list,idx,t,name} 序列播放器
+let holdT=0;                                                  // 保持阶段计时（做保持期内的小动作）
+/* 偷看的 8 个方向：上 下 左 右 左上 右上 左下 右下（等长，斜角取 √2/2）*/
+const PEEK_DIRS=[[0,-1],[0,1],[-1,0],[1,0],[-.707,-.707],[.707,-.707],[-.707,.707],[.707,.707]];
+const peek={on:false,x:0,y:0,last:null};
+let gainLook=1;
+const egg={on:false,y:0,vy:0,a:0,va:0};                       // 彩蛋：脸也会掉下去
+let lickU=0;                                                  // 舔一圈的扫掠进度（0=左 1=右）
+const tNode=[{x:0,y:0,vx:0,vy:0},{x:0,y:0,vx:0,vy:0}];        // 舌头中段/舌尖（Q 弹用）
+let tInit=false;
+
+const scheduleBlink=()=>{nextBlink=(cfg.blinkRate>0?60/cfg.blinkRate:1e9)*rand(.55,1.55);};
+scheduleBlink();
+function newGaze(){
+  const a=rand(0,TAU),r=Math.pow(Math.random(),.6);
+  gazeT.x=Math.cos(a)*r;gazeT.y=Math.sin(a)*r*.7;
+  nextLook=rand(.7,3.2)/Math.max(.05,cfg.lookRate);
+}
+newGaze();
+
+/* —— 某个通道在本阶段的进度 0→1 —— */
+function chanQ(ch){
+  if(phase===HOLD) return 1;
+  const E=EXPR[expr], sp=E.part[ch]||{}, ez=EASE[sp.ease||'out'];
+  if(phase===IN){
+    const d=(sp.din||0)*cfg.animScale, du=Math.max(.02,(sp.tin||E.tin)*cfg.animScale);
+    return ez(clamp((pt-d)/du,0,1));
+  }
+  const d=(sp.dout||0)*cfg.animScale, du=Math.max(.02,(sp.tout||E.tout)*cfg.animScale);
+  return 1-ez(clamp((pt-d)/du,0,1));
+}
+function phaseDur(k,which){
+  const E=EXPR[k]; let m=which===IN?E.tin:E.tout;
+  for(const p in E.part){
+    const s=E.part[p];
+    m=Math.max(m, which===IN?((s.din||0)+(s.tin||E.tin)):((s.dout||0)+(s.tout||E.tout)));
+  }
+  return m*cfg.animScale;
+}
+function setExpr(k,fromAuto){
+  if(!EXPR[k]) return;
+  if(!fromAuto) nextAuto=cfg.autoEvery;
+  if(cfg.transition==='fade'){
+    if(k===expr&&phase===HOLD&&!fadePhase) return;
+    pendingExpr=k; fadePhase='out'; return;
+  }
+  if(cfg.transition==='morph'){ if(k===expr) return; expr=k; phase=HOLD; holdT=0; syncChips(); return; }
+  if(k===expr&&phase===IN) return;                // 同一表情再点一次 = 重播
+  if(k===expr&&phase===OUT&&pendingExpr===k) return;
+  pendingExpr=k; phase=OUT; pt=0;
+}
+
+/* ================= 更新 ================= */
+function update(dt){
+  t+=dt;
+  /* —— 阶段机 —— */
+  if(cfg.transition==='stage'){
+    pt+=dt;
+    if(phase===OUT&&pt>=phaseDur(expr,OUT)){
+      if(pendingExpr){expr=pendingExpr;pendingExpr=null;syncChips();}
+      phase=IN;pt=0;
+    }else if(phase===IN&&pt>=phaseDur(expr,IN)){ phase=HOLD;pt=0;holdT=0; }
+    if(phase===HOLD) holdT+=dt;
+  }else{
+    phase=HOLD; holdT+=dt;
+    if(fadePhase==='out'){
+      faceAlpha-=dt/Math.max(.03,cfg.fadeTime);
+      if(faceAlpha<=0){faceAlpha=0;if(pendingExpr){expr=pendingExpr;pendingExpr=null;syncChips();}
+        snap();fadePhase='in';}
+    }else if(fadePhase==='in'){
+      faceAlpha+=dt/Math.max(.03,cfg.fadeTime);
+      if(faceAlpha>=1){faceAlpha=1;fadePhase=null;}
+    }
+  }
+  if(cfg.transition==='stage'&&faceAlpha<1){faceAlpha=Math.min(1,faceAlpha+dt*8);}
+
+  /* —— 序列播放（原片时间线 / 全部表情巡演）—— */
+  if(play){
+    play.t-=dt;
+    if(play.t<=0){
+      let it;
+      if(play.next){ it=play.next(); }
+      else { play.idx=(play.idx+1)%play.list.length; it=play.list[play.idx]; }
+      play.t=it[1]; setExpr(it[0],true);
+    }
+  }
+  /* —— 视线 / 眨眼 / 弹跳 —— */
+  if(cfg.follow&&pointer.active){
+    gazeT.x=clamp((pointer.x-W/2)/(S*.55),-1,1);
+    gazeT.y=clamp((pointer.y-H/2)/(S*.55),-1,1);
+  }else{nextLook-=dt;if(nextLook<=0)newGaze();}
+  const wantPeek=!!EXPR[expr].peek&&phase!==OUT;          // 偷看：视线定住 + 幅度放大
+  if(wantPeek){
+    if(!peek.on){
+      peek.on=true;
+      let d,n=0; do{ d=PEEK_DIRS[(Math.random()*PEEK_DIRS.length)|0]; }while(d===peek.last&&++n<6);
+      peek.last=d; peek.x=d[0]; peek.y=d[1]*.8;        // 竖向略收一点，看着更自然
+    }
+    gazeT.x=peek.x+Math.sin(t*2.7)*.05; gazeT.y=peek.y+Math.cos(t*2.1)*.04;
+  }else peek.on=false;
+  gainLook=approach(gainLook,wantPeek?2.4:1,dt,7);
+  gaze.x=approach(gaze.x,gazeT.x,dt,22);gaze.y=approach(gaze.y,gazeT.y,dt,22);
+  nextBlink-=dt;
+  if(nextBlink<=0&&!blink.on){
+    blink.on=true;blink.p=0;blink.dur=.17/Math.max(.2,cfg.blinkSpeed);
+    blink.queue=Math.random()<.22?1:0;scheduleBlink();
+  }
+  if(blink.on){
+    blink.p+=dt/blink.dur;
+    if(blink.p>=1){blink.p=0;if(blink.queue>0)blink.queue--;else blink.on=false;}
+  }
+  if(cfg.hop){nextHop-=dt;if(nextHop<=0){hop.v-=.16;nextHop=rand(5,13);}}
+  hop.v+=(-70*hop.y-7.5*hop.v)*dt;hop.y+=hop.v*dt;
+  if(egg.on){                                                  // 彩蛋：整张脸自由落体 + 触底回弹
+    egg.vy+=2100*dt; egg.y+=egg.vy*dt; egg.a+=egg.va*dt;
+    const floor=H*.5-S*.28;                                    // 落到画面底部附近
+    if(egg.y>floor){ egg.y=floor; egg.vy*=-.38; egg.va*=.5;
+      if(Math.abs(egg.vy)<60){egg.vy=0;egg.va*=.2;} }
+  }else if(egg.y!==0||egg.a!==0){
+    egg.y=approach(egg.y,0,dt,9); egg.a=approach(egg.a,0,dt,9);
+    if(Math.abs(egg.y)<.5&&Math.abs(egg.a)<.002){egg.y=0;egg.a=0;egg.vy=0;egg.va=0;}
+  }
+  if(cfg.autoExpr&&!play&&phase===HOLD){
+    nextAuto-=dt;
+    if(nextAuto<=0){
+      const ks=Object.keys(EXPR).filter(k=>k!==expr);
+      setExpr(ks[(Math.random()*ks.length)|0],true);
+      nextAuto=cfg.autoEvery*rand(.75,1.3);
+    }
+  }
+  /* —— 参数：中性 → 表情，按各通道进度插值 —— */
+  const E=EXPR[expr], qEye=chanQ('eye');
+  for(let i=0;i<2;i++){
+    const src=i?E.R:E.L, dst=eyeS[i];
+    for(const k in EYE0){
+      const v=lerp(EYE0[k],src[k],qEye);
+      dst[k]=cfg.transition==='morph'?approach(dst[k],v,dt,cfg.spring):v;
+    }
+  }
+  if(E.seq){                                    // 脚本化序列（流口水全过程）
+    const u=(phase===IN?pt:phaseDur(expr,IN)+holdT)/Math.max(.05,cfg.animScale);
+    const r=seqAt(E.seq,u), q=phase===OUT?chanQ('lip'):1;
+    Object.assign(mouS,MOU0,r);
+    mouS.smile*=q; mouS.drool*=q; mouS.tongue*=q;
+    lickU=r.lick;
+  }else{
+    for(const k in MOU0){
+      const v=lerp(MOU0[k],E.M[k],chanQ(CH[k]||'lip'));
+      mouS[k]=cfg.transition==='morph'?approach(mouS[k],v,dt,cfg.spring):v;
+    }
+  }
+  if(!E.seq){
+    if(E.M.tongue>.5){ if(phase===IN) lickU=mouS.tongue; else if(phase===HOLD) lickU=1; }
+    else if(phase!==OUT) lickU=0;
+  }
+  /* —— 舌头的 Q 弹：中段和舌尖各挂一个阻尼弹簧，甩起来滞后+回弹 —— */
+  {
+    const g=tongueGeom();
+    const back=(!E.seq&&phase===HOLD)?clamp(1-(holdT-.10)/.20,0,1):1;
+    const lenF=clamp(mouS.tongue*5,0,1)*back;
+    const shape=.58+.42*Math.sin(Math.PI*clamp(lickU,0,1));   // 两头短、中间最长
+    const len=g.L*lenF*shape;
+    const dirx=Math.sin(g.ang), diry=Math.cos(g.ang);
+    const wob=len*.035*Math.sin(t*7.3), wob2=len*.022*Math.sin(t*5.1+1.7);
+    const tgt=[[g.px+dirx*len*.55-wob2, g.py+diry*len*.55],
+               [g.px+dirx*len+wob,      g.py+diry*len]];
+    if(!tInit||lenF<=.004){
+      for(let i=0;i<2;i++){const n=tNode[i];n.x=tgt[i][0];n.y=tgt[i][1];n.vx=n.vy=0;}
+      tInit=true;
+    }else{
+      const pull=lenF<.85;                         // 收回时弹簧变硬 → 「嗖」一下缩回去
+      const K=pull?[900,620]:[240,120], C=pull?[54,44]:[15,9.5];
+      const h=Math.min(dt,1/60), steps=Math.max(1,Math.round(dt/h));
+      for(let s2=0;s2<steps;s2++)
+        for(let i=0;i<2;i++){
+          const n=tNode[i];
+          n.vx+=((tgt[i][0]-n.x)*K[i]-n.vx*C[i])*h;
+          n.vy+=((tgt[i][1]-n.y)*K[i]-n.vy*C[i])*h;
+          n.x+=n.vx*h; n.y+=n.vy*h;
+        }
+      const cap=g.L*1.25;                          // 安全绳：舌尖永远甩不出这个半径
+      for(let i=0;i<2;i++){
+        const n=tNode[i], dx=n.x-g.px, dy=n.y-g.py, d=Math.hypot(dx,dy);
+        if(d>cap){ const k2=cap/d; n.x=g.px+dx*k2; n.y=g.py+dy*k2; n.vx*=.4; n.vy*=.4; }
+      }
+    }
+  }
+  const bc=blink.on?blinkCurve(blink.p):0;
+  eyeS[0]._lid=Math.max(eyeS[0].lidT,bc);eyeS[1]._lid=Math.max(eyeS[1].lidT,bc);
+}
+const blinkCurve=p=>Math.pow(clamp(p<.38?p/.38:1-(p-.38)/.62,0,1),.75);
+function snap(){
+  const E=EXPR[expr];
+  for(let i=0;i<2;i++) Object.assign(eyeS[i],i?E.R:E.L);
+  Object.assign(mouS,E.M);
+}
+
+/* ===== 眼睛形状：统一成「角度→半径」的极坐标函数，逐点插值即可形变 ===== */
+function polarTable(pts,M){
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const q of pts){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}
+  const cx=(x0+x1)/2, cy=(y0+y1)/2, sc=Math.max(x1-x0,y1-y0)/2;
+  const list=pts.map(q=>{const dx=(q[0]-cx)/sc, dy=(q[1]-cy)/sc;
+      let a=Math.atan2(dy,dx); if(a<0)a+=TAU; return [a,Math.hypot(dx,dy)];})
+    .sort((u,v)=>u[0]-v[0]);
+  const tab=new Float64Array(M);
+  for(let i=0;i<M;i++){
+    const a=i/M*TAU;
+    let lo=0,hi=list.length-1;
+    while(lo<hi){const mid=(lo+hi)>>1; if(list[mid][0]<a) lo=mid+1; else hi=mid;}
+    const p1=list[lo], p0=list[(lo-1+list.length)%list.length];
+    let a0=p0[0],a1=p1[0]; if(a1<a0)a1+=TAU;
+    const f=(a1-a0)>1e-6?clamp((a-a0)/(a1-a0),0,1):0;
+    tab[i]=lerp(p0[1],p1[1],f);
+  }
+  return tab;
+}
+function smoothTab(tab,k){                       // 抹一下尖角
+  const M=tab.length, out=new Float64Array(M);
+  for(let i=0;i<M;i++){let sum=0;
+    for(let j=-k;j<=k;j++) sum+=tab[(i+j+M*2)%M];
+    out[i]=sum/(2*k+1);}
+  return out;
+}
+const sampleTab=(tab,th)=>{
+  let a=th%TAU; if(a<0)a+=TAU;
+  const f=a/TAU*tab.length, i=Math.floor(f), g=f-i;
+  return lerp(tab[i%tab.length],tab[(i+1)%tab.length],g);
+};
+const HEART_TAB=polarTable((()=>{const a=[];
+  for(let i=0;i<360;i++){const th=i/360*TAU;
+    a.push([16*Math.pow(Math.sin(th),3),
+            -(13*Math.cos(th)-5*Math.cos(2*th)-2*Math.cos(3*th)-Math.cos(4*th))]);}
+  return a;})(),256);
+const CROSS_TAB=smoothTab(polarTable((()=>{const a=[],L=1,hw=.30;
+  for(let i=0;i<720;i++){const th=i/720*TAU, u=th-Math.PI/4;
+    const c=Math.abs(Math.cos(u)), sn=Math.abs(Math.sin(u));
+    const rr=(A,B)=>Math.min(c>1e-6?A/c:1e9, sn>1e-6?B/sn:1e9);
+    const r=Math.max(rr(L,hw),rr(hw,L));
+    a.push([Math.cos(th)*r,Math.sin(th)*r]);}
+  return a;})(),256),5);
+
+/* 舌头几何：绕嘴线上方的一个固定圆心旋转（转到侧面时被嘴线切掉的部分自然变多）*/
+function tongueGeom(){
+  const m=mouS, ms=cfg.mouthSize;
+  const w=.147*S*ms*m.mw, ctl=.024*S*ms*m.md;
+  return {w, ctl,
+          px:0, py:-.05*S*ms,                 // 旋转圆心：嘴线上方
+          ang:lerp(-42,66,lickU)*D2R,         // 摆动范围
+          tw:.148*S*ms, L:.345*S*ms};         // 线宽 / 从圆心量起的全长
+}
+/* ================= 绘制 ================= */
+function blobPath(c,cx,cy,r,tt,wob){
+  const N=72;c.beginPath();
+  for(let i=0;i<=N;i++){
+    const a=i/N*TAU;
+    const k=1+wob*(Math.sin(a*3+tt*1.05)*.55+Math.sin(a*2-tt*.72)*.32+Math.sin(a*5+tt*.48)*.16);
+    const x=cx+Math.cos(a)*r*k,y=cy+Math.sin(a)*r*k;i?c.lineTo(x,y):c.moveTo(x,y);
+  }
+  c.closePath();
+}
+function drawEye(o,i,s,cx,cy){
+  const dir=i?-1:1, base=cfg.eyeSize*S;
+  const w=base*cfg.aspect*s.sx, h=base*s.sy;
+  const r=Math.min(w,h)/2*cfg.round;
+  const x=cx+(i?1:-1)*(cfg.gap*s.gapMul*S/2)+gaze.x*cfg.lookRange*gainLook*S+s.dx*S*(i?-1:1);
+  const y=cy+(cfg.eyeY+s.dy)*S+gaze.y*cfg.lookRange*gainLook*S;
+  const special=Math.max(s.heart,s.cross);
+  o.save();o.translate(x,y);o.rotate(dir*s.rot*D2R);o.fillStyle=cfg.eyeColor;
+  o.beginPath();
+  if(special<=.003){
+    o.roundRect(-w/2,-h/2,w,h,r);
+  }else{                                   // ★ 形状插值：圆 →(长出心尖)→ 爱心 / →(裂开)→ 叉
+    const a=w/2, b=h/2, R=Math.max(a,b), n=2+(1-cfg.round)*18, N=96;
+    for(let k=0;k<=N;k++){
+      const th=k/N*TAU, ct=Math.abs(Math.cos(th)), st=Math.abs(Math.sin(th));
+      let rad=1/Math.pow(Math.pow(ct/a,n)+Math.pow(st/b,n),1/n);
+      if(s.heart>.003) rad=lerp(rad, sampleTab(HEART_TAB,th)*R*1.12, s.heart);
+      if(s.cross>.003) rad=lerp(rad, sampleTab(CROSS_TAB,th)*R*1.30, s.cross);
+      const px2=Math.cos(th)*rad, py2=Math.sin(th)*rad;
+      k?o.lineTo(px2,py2):o.moveTo(px2,py2);
+    }
+    o.closePath();
+  }
+  o.fill();
+  o.globalCompositeOperation='destination-out';
+  const lid=clamp(s._lid!==undefined?s._lid:s.lidT,0,1);
+  if(lid>.002){o.save();o.translate(0,-h/2+lid*h);o.rotate(dir*s.lidA*D2R);
+    o.fillRect(-w*2,-h*3,w*4,h*3);o.restore();}
+  if(s.lidB>.002){o.save();o.translate(0,h/2-s.lidB*h);o.rotate(-dir*s.lidA*D2R);
+    o.fillRect(-w*2,0,w*4,h*3);o.restore();}
+  if(s.arc>.002){const R2=Math.max(w,h)*.78;
+    o.beginPath();o.arc(0,h/2+R2-s.arc*h*1.02,R2,0,TAU);o.fill();}
+  o.globalCompositeOperation='source-over';
+  o.restore();
+}
+/* 打哈欠：恒定粗细的环 + 上4下2 圆角尖牙 + 舌（比例取自视频逐帧实测） */
+function fang(o,ax,yl,yr,W,D,rr){             // 獠牙：两侧微外凸 + 明显圆角
+  const dir=Math.sign(D)||1;
+  const w=Math.max(W-2*rr, W*.2);                  // 先按内缩后的核心三角画
+  const base=(yl+yr)/2, tip=base+D-dir*rr, h=Math.abs(tip-base);
+  o.beginPath();
+  o.moveTo(ax-w/2, yl+dir*rr*.6);
+  o.quadraticCurveTo(ax-w*.52, tip-dir*h*.34, ax, tip);
+  o.quadraticCurveTo(ax+w*.52, tip-dir*h*.34, ax+w/2, yr+dir*rr*.6);
+  o.closePath();
+  o.fill();
+  o.lineWidth=rr*2;o.lineJoin='round';o.lineCap='round';o.stroke();   // 描一圈把角磨圆
+}
+function drawRoar(o,x,y,k){
+  const Rfull=.345*S*cfg.mouthSize;
+  const R=Rfull*k*(1+Math.sin(t*8.5)*.006);
+  if(R<.8) return;
+  const sw=Math.min(Rfull*.138,R);                 // ★ 环粗恒定：不随张开程度缩放
+  const ri=R-sw;
+  o.save();o.translate(x,y);
+  o.fillStyle=cfg.ringColor;o.beginPath();o.arc(0,0,R,0,TAU);o.fill();
+  if(ri>.5){
+    o.fillStyle=cfg.mouthInner;o.beginPath();o.arc(0,0,ri,0,TAU);o.fill();
+    o.save();o.beginPath();o.arc(0,0,ri,0,TAU);o.clip();
+    o.fillStyle=cfg.tongueColor;
+    o.beginPath();o.ellipse(0,R*.46,R*.72,R*.40,0,0,TAU);o.fill();
+    o.fillStyle='#f0f0f0';
+    o.globalAlpha=clamp((k-.55)/.35,0,1);          // 牙齿张到六成后浮现
+    const arcY=(ax,sign)=>sign*Math.sqrt(Math.max(0,ri*ri-Math.min(ax*ax,ri*ri)))*1.06;
+    o.strokeStyle='#f0f0f0';
+    for(const [px,pw] of TEETH_TOP){
+      const W0=pw*R*.98, ax=px*R, rr=W0*.24;
+      fang(o,ax,arcY(ax-W0/2,-1),arcY(ax+W0/2,-1),W0,R*.23,rr);
+    }
+    for(const [px,pw] of TEETH_BOT){
+      const W0=pw*R*.98, ax=px*R, rr=W0*.24;
+      fang(o,ax,arcY(ax-W0/2,1),arcY(ax+W0/2,1),W0,-R*.26,rr);
+    }
+    o.globalAlpha=1;
+    o.restore();
+  }
+  o.restore();
+}
+function drawMouth(o,cx,cy){
+  const m=mouS, lw=cfg.stroke*S, eyeD=cfg.eyeSize*S;
+  const x=cx+gaze.x*cfg.lookRange*gainLook*S*.55;
+  const y=cy+(cfg.mouthY+m.mdy)*S+gaze.y*cfg.lookRange*gainLook*S*.5;
+  if(m.roar>.004) drawRoar(o,x,y+.028*S,m.roar);
+  o.save();o.translate(x,y);o.rotate(m.rot*D2R);
+  o.strokeStyle=cfg.inkColor;o.lineCap='round';o.lineJoin='round';o.lineWidth=lw*m.th;
+  const w=.147*S*cfg.mouthSize*m.mw;
+  const ctl=.024*S*cfg.mouthSize*m.md, sag=ctl*.5;
+
+  const seqMode=!!EXPR[expr].seq;
+  if(m.tongue>.004){
+    const g=tongueGeom(), mid=tNode[0], tip=tNode[1];
+    const d=Math.hypot(tip.x-g.px,tip.y-g.py);
+    if(d>g.tw*.5){
+      const sp=Math.hypot(tip.vx,tip.vy)/(S*4);          // 甩得快 → 略微拉伸变细
+      const tw=g.tw*(1-clamp(sp,0,.28));
+      o.save();
+      o.beginPath();                                     // 裁到嘴线以下：圆心藏在嘴里
+      o.moveTo(-w*3,0);o.lineTo(-w/2,0);o.quadraticCurveTo(0,ctl,w/2,0);
+      o.lineTo(w*3,0);o.lineTo(w*3,S*2);o.lineTo(-w*3,S*2);o.closePath();o.clip();
+      o.strokeStyle=cfg.outTongue;o.lineCap='round';o.lineJoin='round';o.lineWidth=tw;
+      o.beginPath();
+      o.moveTo(g.px,g.py);
+      o.quadraticCurveTo(2*mid.x-.5*g.px-.5*tip.x, 2*mid.y-.5*g.py-.5*tip.y, tip.x,tip.y);
+      o.stroke();
+      o.restore();
+      o.lineWidth=lw*m.th;o.strokeStyle=cfg.inkColor;
+    }
+  }
+  if(m.smile>.004){
+    o.globalAlpha=1;o.beginPath();
+    const ww=w*m.smile;
+    o.moveTo(-ww/2,0);o.quadraticCurveTo(0,ctl*m.smile,ww/2,0);o.stroke();
+  }
+  if(m.frown>.004){
+    o.globalAlpha=1;o.beginPath();const ww=w*m.frown;
+    o.moveTo(-ww/2,.02*S);o.quadraticCurveTo(0,-ctl*1.8*m.frown,ww/2,.02*S);o.stroke();
+  }
+  if(m.drool>.004){                     // 口水：左嘴角垂下，实测长约 2 个眼睛直径
+    o.globalAlpha=1;o.lineWidth=lw*1.3;o.beginPath();
+    const dx=-w/2+Math.sin(t*1.3)*lw*.2;
+    o.moveTo(dx,0);o.lineTo(dx,m.drool*2.19*eyeD);o.stroke();o.lineWidth=lw*m.th;
+  }
+  if(m.o>.004){
+    o.globalAlpha=1;o.beginPath();
+    o.ellipse(0,0,.052*S*cfg.mouthSize*m.mw,.058*S*cfg.mouthSize*m.o,0,0,TAU);o.stroke();
+  }
+  o.restore();
+}
+function draw(){
+  const cx=W/2,cy=H/2;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle=cfg.bg;ctx.fillRect(0,0,W,H);
+  const fy=Math.sin(t*1.6*cfg.floatSpeed)*cfg.floatAmp*S+hop.y*S;
+  const fx=Math.sin(t*1.07*cfg.floatSpeed+1.3)*cfg.floatAmp*.5*S;
+  const jx=Math.sin(t*23.7)*Math.sin(t*7.1)*cfg.jitter*S*.0016;
+  const jy=Math.cos(t*19.3)*Math.sin(t*5.7)*cfg.jitter*S*.0016;
+  const br=1+Math.sin(t*1.9)*cfg.breath, sq=clamp(-hop.v*.22,-.22,.22);
+  const rot=gaze.x*cfg.tilt*.055;
+  const setT=c=>{c.setTransform(DPR,0,0,DPR,0,0);c.translate(cx+fx+jx,cy+fy+jy+egg.y);
+    c.rotate(rot+egg.a);c.scale(br*(1-sq),br*(1+sq));c.translate(-cx,-cy);};
+  if(cfg.body){
+    ctx.save();setT(ctx);ctx.fillStyle=cfg.bodyColor;
+    blobPath(ctx,cx,cy,cfg.bodySize*S,t,cfg.wobble);ctx.fill();ctx.restore();
+  }
+  octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,off.width,off.height);
+  setT(octx);
+  drawMouth(octx,cx,cy);
+  drawEye(octx,0,eyeS[0],cx,cy);
+  drawEye(octx,1,eyeS[1],cx,cy);
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=faceAlpha;
+  if(cfg.glow>0){ctx.shadowColor=cfg.eyeColor;ctx.shadowBlur=cfg.glow*DPR;}
+  ctx.drawImage(off,0,0);
+  if(cfg.glow>0)ctx.drawImage(off,0,0);
+  ctx.restore();
+}
+let fa=0,fn=0;const fpsEl=document.getElementById('fps'),phEl=document.getElementById('phaseInfo');
+const PHN={in:'进场',hold:'保持',out:'出场'};
+function frame(now){
+  requestAnimationFrame(frame);now/=1000;
+  const dt=Math.min(now-last,.05);last=now;
+  if(!paused)update(dt);
+  draw();
+  fa+=dt;fn++;
+  if(fa>.25){
+    fpsEl.textContent=Math.round(fn/fa)+' fps';fa=0;fn=0;
+    const du=phase===HOLD?0:phaseDur(expr,phase);
+    phEl.innerHTML=T('阶段')+' <b>'+T(PHN[phase])+'</b>'+(du?' · '+pt.toFixed(2)+'/'+du.toFixed(2)+'s':' · '+holdT.toFixed(1)+'s');
+    const bar=document.querySelector('#exprChips .chip.on .bar');
+    if(bar) bar.style.width=(phase===HOLD?100:(phase===IN?pt/du*100:(1-pt/du)*100))+'%';
+  }
+}
+requestAnimationFrame(frame);
+
+/* ================= 交互 ================= */
+function syncChips(){
+  document.querySelectorAll('#exprChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===expr));
+  if(typeof refreshPad==='function') refreshPad();
+}
+cv.addEventListener('pointermove',e=>{pointer.x=e.clientX;pointer.y=e.clientY;pointer.active=true;});
+cv.addEventListener('pointerleave',()=>{pointer.active=false;newGaze();});
+cv.addEventListener('pointerdown',e=>{
+  pointer.x=e.clientX;pointer.y=e.clientY;pointer.active=true;hop.v-=.30;
+  const now=performance.now();                                  // 连点 12 下 → 彩蛋
+  clickN=(now-lastClick<1500)?clickN+1:1; lastClick=now;
+  if(clickN>=12){ clickN=0; boom(); return; }
+  if(play)return;
+  const prev=expr;setExpr('surprise');
+  setTimeout(()=>{if(expr==='surprise'||pendingExpr==='surprise')setExpr(prev);},760);
+});
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  const k=e.key.toLowerCase();
+  if(k===' '){paused=!paused;e.preventDefault();toast(T(paused?'已暂停':'继续'));return;}
+  if(k==='h'){document.body.classList.toggle('hide-ui');return;}
+  if(k==='b'){nextBlink=0;return;}
+  if(k==='r'){startPlay('gif');return;}
+  for(const [n,d] of Object.entries(EXPR)) if(d.key===k){stopPlay();return setExpr(n);}
+});
+
+/* ================= 面板 ================= */
+const toastEl=document.getElementById('toast');let tTimer;
+function toast(m){toastEl.textContent=m;toastEl.classList.add('on');
+  clearTimeout(tTimer);tTimer=setTimeout(()=>toastEl.classList.remove('on'),1400);}
+const binders=[];
+function makeSlider(host,[key,label,min,max,step,fmt]){
+  const row=document.createElement('div');row.className='row';
+  row.innerHTML=`<div class="lab"><span data-zh="${label}">${T(label)}</span><span class="v"></span></div>`;
+  const inp=document.createElement('input');Object.assign(inp,{type:'range',min,max,step});
+  const vEl=row.querySelector('.v');
+  const sync=()=>{inp.value=cfg[key];vEl.textContent=fmt(+cfg[key]);};
+  inp.addEventListener('input',()=>{cfg[key]=+inp.value;vEl.textContent=fmt(+inp.value);saveSoon();});
+  row.appendChild(inp);host.appendChild(row);binders.push(sync);sync();
+}
+function makeToggle(host,key,label){
+  const row=document.createElement('div');row.className='toggle';
+  row.innerHTML=`<span data-zh="${label}">${T(label)}</span>`;
+  const sw=document.createElement('div');sw.className='sw';
+  const sync=()=>sw.classList.toggle('on',!!cfg[key]);
+  sw.addEventListener('click',()=>{cfg[key]=!cfg[key];sync();saveSoon();});
+  row.appendChild(sw);host.appendChild(row);binders.push(sync);sync();
+}
+function makeColors(host){
+  const items=[['eyeColor','眼睛'],['bg','背景'],['inkColor','嘴线'],['ringColor','大口环'],
+               ['tongueColor','大口舌'],['outTongue','吐出的舌'],['mouthInner','口腔'],['bodyColor','身体']];
+  const g=document.createElement('div');g.className='cgrid';
+  for(const [key,label] of items){
+    const box=document.createElement('div');box.className='row';box.style.margin='0';
+    box.innerHTML=`<div class="lab"><span data-zh="${label}">${T(label)}</span></div>`;
+    const i=document.createElement('input');i.type='color';
+    const sync=()=>i.value=cfg[key];
+    i.addEventListener('input',()=>{cfg[key]=i.value;saveSoon();});
+    binders.push(sync);sync();box.appendChild(i);g.appendChild(box);
+  }
+  host.appendChild(g);
+}
+for(const [id,list] of Object.entries(CONTROLS)){
+  const host=document.getElementById(id);
+  for(const it of list){
+    if(it[0]==='@color')makeColors(host);
+    else if(it[0]==='@toggle')makeToggle(host,it[1],it[2]);
+    else makeSlider(host,it);
+  }
+}
+makeSlider(document.getElementById('autoEveryRow'),['autoEvery','切换间隔',1.5,12,.5,v=>v.toFixed(1)+'s']);
+
+const chipHost=document.getElementById('exprChips');
+for(const [n,d] of Object.entries(EXPR)){
+  const b=document.createElement('button');
+  b.className='chip';b.dataset.k=n;
+  b.innerHTML=`<span data-zh="${d.label}">${T(d.label)}</span><small>${d.key}</small><i class="bar"></i>`;
+  b.onclick=()=>{stopPlay();setExpr(n);};
+  chipHost.appendChild(b);
+}
+syncChips();snap();
+
+const pHost=document.getElementById('presetChips');
+for(const [n,patch] of Object.entries(PRESETS)){
+  const b=document.createElement('button');b.className='chip';b.dataset.zh=n;b.textContent=T(n);
+  b.onclick=()=>{Object.assign(cfg,DEFAULTS,patch);syncUI();saveSoon();toast(T('已应用：')+T(n));};
+  pHost.appendChild(b);
+}
+const seg=document.getElementById('transSeg');
+seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  cfg.transition=b.dataset.v;faceAlpha=1;fadePhase=null;phase=HOLD;pt=0;syncSeg();saveSoon();});
+function syncSeg(){seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===cfg.transition));}
+binders.push(syncSeg);
+const syncUI=()=>binders.forEach(f=>f());
+
+const gifBtn=document.getElementById('gifBtn');
+const tourBtn=document.getElementById('tourBtn');
+const natBtn=document.getElementById('natBtn');
+function tourList(){                                  // 每个表情：进场 + 保持 + 出场
+  return Object.keys(EXPR).map(k=>{
+    const E=EXPR[k];
+    return [k, E.seq ? 4.0*cfg.animScale : phaseDur(k,IN)+phaseDur(k,OUT)+1.15];
+  });
+}
+/* 自然模式：常见的小表情多、大动作少；每条时长都保证够演完，不会被打断 */
+const NAT_W={peek:3.2, wink:3, squint:3.5, smile:4, blinkR:3, doubt:2, surprise:2, sad:1.5,
+             angry:1.5, sleepy:1.5, love:1.2, dizzy:.8, tongue:1.5, roar:1.2, drool:.7};
+function naturalPick(last){
+  const ks=Object.keys(NAT_W).filter(k=>k!==last&&EXPR[k]);
+  let tot=0; for(const k of ks) tot+=NAT_W[k];
+  let r=Math.random()*tot;
+  for(const k of ks){ r-=NAT_W[k]; if(r<=0) return k; }
+  return ks[ks.length-1];
+}
+function naturalNext(){
+  const st=play.st;
+  if(st.rest){                                                    // 大部分时间在发呆：眼睛自己乱看、眨眼、飘
+    st.rest=false;
+    return ['idle', Math.random()<.25 ? rand(7,13) : rand(2.4,6.5)];   // 偶尔发很久的呆
+  }
+  const k=naturalPick(st.last); st.last=k;
+  st.rest=Math.random()<.9;                                       // 几乎每次演完都要歇一会儿
+  const E=EXPR[k];
+  const need=(E.seq? 3.6*cfg.animScale : phaseDur(k,IN))+phaseDur(k,OUT);  // 演完所需，不会被打断
+  const extra=E.seq? rand(.1,.5) : rand(.35,1.4);                 // 演完再停一小会儿
+  return [k, need+extra];
+}
+function startPlay(name){
+  if(play&&play.name===name){ stopPlay(); return; }
+  play= name==='natural' ? {name, next:naturalNext, st:{last:null,rest:false}, t:0}
+      : name==='pad'     ? {name, next:padNext,     st:{last:null,rest:false}, t:0}
+      : {name, list:name==='gif'?GIF_SEQ.slice():tourList(), idx:-1, t:0};
+  cfg.autoExpr=false; syncUI(); syncPlayBtns();
+  if(name!=='pad')
+    toast(T(name==='gif'?'按怀旧序列播放':name==='tour'?'全部表情依次播放':'自然模式：随机表情、随机时长'));
+}
+function stopPlay(){ if(!play)return; play=null; syncPlayBtns(); }
+function syncPlayBtns(){
+  const g=play&&play.name==='gif', t2=play&&play.name==='tour', n=play&&play.name==='natural';
+  gifBtn.classList.toggle('on',!!g);
+  gifBtn.textContent=g?T('■ 停止（正在播放怀旧）'):T('▶ 怀旧（12.5s 循环）');
+  tourBtn.classList.toggle('on',!!t2);
+  tourBtn.textContent=t2?T('■ 停止（正在巡演全部表情）'):T('▶ 全部表情依次播放');
+  natBtn.classList.toggle('on',!!n);
+  natBtn.textContent=n?T('■ 停止（正在自然播放）'):T('▶ 自然模式（随机表情随机时长）');
+}
+gifBtn.onclick=()=>startPlay('gif');
+tourBtn.onclick=()=>startPlay('tour');
+natBtn.onclick=()=>startPlay('natural');
+syncPlayBtns();
+
+
+/* ================= 彩蛋：连点 12 下，整页零件弹开落地 ================= */
+let boomBusy=false;
+function boom(){
+  if(boomBusy) return; boomBusy=true;
+  const wasHidden=document.body.classList.contains('hide-ui');
+  if(wasHidden) document.body.classList.remove('hide-ui');    // 先把面板放出来，才有东西可掉
+  setTimeout(()=>run(wasHidden), wasHidden?360:0);
+}
+function run(wasHidden){
+  const sel='#panel header h1,#panel header .sub,#panel header .btn,'+
+            '#scroll .gt,#scroll .btn,#scroll .chip,#scroll .row,#scroll .toggle,#scroll .seg3,'+
+            '#hint,#handle,#padBox,#padSw';
+  const list=[...document.querySelectorAll(sel)];
+  const bodies=[];
+  const push=(el,extra)=>{
+    const r=el.getBoundingClientRect();
+    if(r.width<6||r.height<6) return;
+    bodies.push(Object.assign({el, parent:el.parentNode, next:el.nextSibling, css:el.style.cssText,
+      x0:r.left, y0:r.top, x:r.left, y:r.top, w:r.width, h:r.height,
+      vx:rand(-340,340), vy:rand(-980,-380), a:0, va:rand(-7,7)}, extra));
+    document.body.appendChild(el);
+    el.style.cssText+=';position:fixed;left:0;top:0;margin:0;z-index:60;pointer-events:none;'+
+      'width:'+r.width+'px;height:'+r.height+'px;transform:translate('+r.left+'px,'+r.top+'px);';
+  };
+  list.forEach(el=>push(el));
+  const panel=document.getElementById('panel');                // 面板外壳最后一个掉
+  const pr=panel.getBoundingClientRect();
+  bodies.push({el:panel, parent:panel.parentNode, next:panel.nextSibling, css:panel.style.cssText,
+    x0:pr.left, y0:pr.top, x:pr.left, y:pr.top, w:pr.width, h:pr.height,
+    vx:rand(-160,60), vy:rand(-620,-260), a:0, va:rand(-2,2), shell:1});
+  panel.style.cssText+=';transition:none;left:'+pr.left+'px;top:0;height:'+pr.height+'px;'+
+    'transform:translate(0px,'+pr.top+'px);';
+
+  egg.on=true; egg.y=0; egg.vy=-820; egg.a=0; egg.va=rand(-3,3);
+  const prevExpr=expr, prevPlay=play&&play.name;
+  stopPlay(); setExpr('dizzy');
+
+  let t0=performance.now(), last=t0, raf;
+  (function tick(now){
+    const dt=Math.min((now-last)/1000,.04); last=now;
+    const W2=innerWidth, H2=innerHeight;
+    for(const b of bodies){
+      b.vy+=2100*dt; b.x+=b.vx*dt; b.y+=b.vy*dt; b.a+=b.va*dt;
+      const hh=Math.min(b.h,H2*.5);                 // 高元素（面板）只按半屏算碰撞，才落得下去
+      if(b.y+hh>H2){ b.y=H2-hh; b.vy*=-.4; b.vx*=.7; b.va*=.5;
+        if(Math.abs(b.vy)<50){b.vy=0;b.va*=.2;} }
+      if(b.x<-b.w*.5){b.x=-b.w*.5;b.vx*=-.5;}
+      if(b.x>W2-b.w*.5){b.x=W2-b.w*.5;b.vx*=-.5;}
+      b.el.style.transform='translate('+b.x+'px,'+b.y+'px) rotate('+b.a+'rad)';
+    }
+    if(now-t0<3600) raf=requestAnimationFrame(tick);
+    else back();
+  })(t0);
+
+  function back(){                                            // 飞回原位
+    cancelAnimationFrame(raf);
+    egg.on=false;
+    bodies.forEach((b,i)=>{
+      b.el.style.transition='transform .55s cubic-bezier(.22,.9,.3,1) '+(i%7)*.02+'s';
+      b.el.style.transform='translate('+b.x0+'px,'+b.y0+'px) rotate(0rad)';
+    });
+    setTimeout(()=>{
+      for(let i=bodies.length-1;i>=0;i--){          // 倒序：兄弟节点先回位，insertBefore 才有效
+        const b=bodies[i];
+        b.el.style.cssText=b.css;
+        if(b.parent&&b.el.parentNode!==b.parent){
+          try{ b.parent.insertBefore(b.el, (b.next&&b.next.parentNode===b.parent)?b.next:null); }
+          catch(err){ b.parent.appendChild(b.el); }
+        }
+      }
+      if(wasHidden) document.body.classList.add('hide-ui');
+      setExpr(prevExpr);
+      if(prevPlay) startPlay(prevPlay);
+      boomBusy=false;
+    },700);
+  }
+}
+
+
+/* ================= 点阵调节盘：选一个点 → 当前这个演完再切过去 ================= */
+const padBox=document.getElementById('padBox'), padName=document.getElementById('padName'),
+      padSw=document.getElementById('padSw'), padPuck=document.getElementById('padPuck');
+const PAD_KEYS=Object.keys(EXPR);
+const PAD_COLS=4, PAD_ROWS=Math.ceil(PAD_KEYS.length/PAD_COLS), PAD_INSET=24;
+var padQueue=null, padAuto=false, padDots=[], padDragging=false;
+const padPct=(c,n)=>PAD_INSET+(100-PAD_INSET*2)*(c/(n-1));
+{
+  PAD_KEYS.forEach((k,i)=>{
+    const cx=i%PAD_COLS, cy=(i/PAD_COLS)|0;
+    const d=document.createElement('div'); d.className='pdot'; d.dataset.k=k;
+    d.dataset.cx=cx; d.dataset.cy=cy;
+    d.style.left=padPct(cx,PAD_COLS)+'%'; d.style.top=padPct(cy,PAD_ROWS)+'%';
+    padBox.appendChild(d); padDots.push(d);
+  });
+}
+function padPos(k){                                  // 某个表情对应的百分比坐标
+  const d=padDots.find(x=>x.dataset.k===k); if(!d) return null;
+  return [parseFloat(d.style.left), parseFloat(d.style.top)];
+}
+function padMovePuck(xp,yp,snap){
+  padPuck.style.transition=snap?'':'none';
+  padPuck.style.left=xp+'%'; padPuck.style.top=yp+'%';
+  if(!snap) requestAnimationFrame(()=>{padPuck.style.transition='';});
+}
+function padFromEvent(e){                            // 指针位置 → 百分比（限制在点阵范围内）
+  const r=padBox.getBoundingClientRect();
+  const lo=PAD_INSET-4, hi=100-PAD_INSET+4;
+  return [clamp((e.clientX-r.left)/r.width*100,lo,hi),
+          clamp((e.clientY-r.top)/r.height*100,lo,hi)];
+}
+function padNearestKey(xp,yp){
+  let best=null,bd=1e9;
+  for(const d of padDots){
+    const dx=parseFloat(d.style.left)-xp, dy=parseFloat(d.style.top)-yp;
+    const q=dx*dx+dy*dy; if(q<bd){bd=q;best=d;}
+  }
+  return best&&best.dataset.k;
+}
+function padDrag(e){
+  const [xp,yp]=padFromEvent(e);
+  padMovePuck(xp,yp,false);                          // 拖动时跟手，不用动画
+  const k=padNearestKey(xp,yp);
+  if(k!==padQueue){ padQueue=k; refreshPad(true); }
+}
+padBox.addEventListener('pointerdown',e=>{
+  padDragging=true; padPuck.classList.add('drag');
+  try{padBox.setPointerCapture(e.pointerId);}catch(err){}
+  padDrag(e);
+});
+padBox.addEventListener('pointermove',e=>{ if(padDragging) padDrag(e); });
+addEventListener('pointerup',()=>{
+  if(!padDragging) return;
+  padDragging=false; padPuck.classList.remove('drag');
+  const pos=padPos(padQueue); if(pos) padMovePuck(pos[0],pos[1],true);   // 松手吸附到最近的点
+  if(!play||play.name!=='pad') startPlay('pad');
+});
+padSw.addEventListener('click',()=>{padAuto=!padAuto;padSw.classList.toggle('on',padAuto);});
+
+function refreshPad(keepPuck){
+  if(!padDots||!padDots.length) return;
+  const curK=expr, cur=padDots.find(d=>d.dataset.k===curK);
+  padDots.forEach(d=>{
+    d.classList.toggle('q',d.dataset.k===padQueue&&d.dataset.k!==curK);
+    d.classList.toggle('cross',!!cur&&d!==cur&&
+      (d.dataset.cx===cur.dataset.cx||d.dataset.cy===cur.dataset.cy));
+  });
+  padName.textContent=T(EXPR[padQueue||curK].label);
+  if(!padDragging&&!keepPuck){                      // 没在拖 → 白点跟着当前表情走
+    const pos=padPos(padQueue||curK); if(pos) padMovePuck(pos[0],pos[1],true);
+  }
+}
+function padNext(){                                // 播完一个再放下一个
+  if(padQueue){ const k=padQueue; padQueue=null;
+    const E=EXPR[k];
+    const need=(E.seq?3.6*cfg.animScale:phaseDur(k,IN))+phaseDur(k,OUT);
+    setTimeout(refreshPad,0);
+    return [k, need+(E.seq?rand(.1,.5):rand(.5,1.6))];
+  }
+  if(padAuto) return naturalNext.call(null);        // 空闲时自然演
+  return ['idle', 1.6];
+}
+
+/* ================= 存取 / 导出 ================= */
+let sTimer;const saveSoon=()=>{clearTimeout(sTimer);sTimer=setTimeout(save,300);};
+function save(){
+  try{
+    const d={};for(const k in DEFAULTS)if(cfg[k]!==DEFAULTS[k])d[k]=cfg[k];
+    localStorage.setItem('face-cfg',JSON.stringify(d));
+    history.replaceState(null,'',Object.keys(d).length?'#'+encodeURIComponent(JSON.stringify(d)):location.pathname);
+  }catch(e){}
+}
+(function load(){
+  let d=null;
+  if(location.hash.length>1){try{d=JSON.parse(decodeURIComponent(location.hash.slice(1)));}catch(e){}}
+  if(!d){try{d=JSON.parse(localStorage.getItem('face-cfg')||'null');}catch(e){}}
+  if(d)for(const k in d)if(k in DEFAULTS)cfg[k]=d[k];
+})();
+syncUI();
+
+const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
+document.getElementById('copyCfg').onclick=()=>navigator.clipboard.writeText(JSON.stringify(cfg,null,2))
+  .then(()=>toast(T('配置已复制')),()=>toast(T('复制失败')));
+document.getElementById('copyLink').onclick=()=>{save();navigator.clipboard.writeText(location.href)
+  .then(()=>toast(T('链接已复制')),()=>toast(T('复制失败')));};
+document.getElementById('pngBtn').onclick=()=>cv.toBlob(b=>{dl(b,'face_'+expr+'.png');toast(T('已导出 PNG'));});
+const recBtn=document.getElementById('recBtn');
+recBtn.onclick=()=>{
+  if(recBtn.classList.contains('on'))return;
+  if(!cv.captureStream||!window.MediaRecorder){toast(T('当前浏览器不支持录制'));return;}
+  const type=['video/webm;codecs=vp9','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+  const mr=new MediaRecorder(cv.captureStream(60),{mimeType:type,videoBitsPerSecond:8e6});
+  const parts=[];mr.ondataavailable=e=>e.data.size&&parts.push(e.data);
+  mr.onstop=()=>{dl(new Blob(parts,{type}),'face.webm');recBtn.classList.remove('on');
+    recBtn.textContent=T('录制 13s');toast(T('已导出 WebM'));};
+  mr.start();recBtn.classList.add('on');
+  let l=13;recBtn.textContent=T('录制中 ')+l+'s';
+  const iv=setInterval(()=>{l--;recBtn.textContent=T('录制中 ')+l+'s';
+    if(l<=0){clearInterval(iv);mr.stop();}},1000);
+};
+document.getElementById('resetBtn').onclick=()=>{Object.assign(cfg,DEFAULTS);syncUI();save();toast(T('已恢复默认'));};
+document.getElementById('collapse').onclick=()=>document.body.classList.add('hide-ui');
+document.getElementById('handle').onclick=()=>document.body.classList.remove('hide-ui');
+/* —— 面板收纳：顶层只留「播放 / 表情」，其余全部塞进「自定义」并整体收起 —— */
+{
+  const scroll=document.getElementById('scroll');
+  const groups=[...scroll.querySelectorAll('.group')];
+  groups.forEach(gp=>{                                   // 每组内容包一层，便于折叠
+    const gt=gp.querySelector('.gt'); if(!gt) return;
+    const body=document.createElement('div'); body.className='gbody';
+    let n=gt.nextSibling;
+    while(n){const nx=n.nextSibling; body.appendChild(n); n=nx;}
+    gp.appendChild(body);
+    gt.addEventListener('click',()=>gp.classList.toggle('collapsed'));
+  });
+  const custom=document.createElement('div');
+  custom.className='group collapsed';
+  custom.innerHTML='<p class="gt" data-zh="自定义">自定义</p>';
+  const cbody=document.createElement('div'); cbody.className='gbody';
+  custom.appendChild(cbody);
+  custom.querySelector('.gt').addEventListener('click',()=>custom.classList.toggle('collapsed'));
+  scroll.appendChild(custom);
+
+  const exprG=groups.find(g=>g.querySelector('.gt').textContent.trim()==='表情');
+  const wrap=document.createElement('div'); wrap.className='subrows';
+  const autoRow=[...exprG.querySelectorAll('.toggle')].find(x=>x.textContent.indexOf('自动切换')>=0);
+  if(autoRow) wrap.appendChild(autoRow);
+  const autoSlider=document.getElementById('autoEveryRow');
+  if(autoSlider) wrap.appendChild(autoSlider);
+  cbody.appendChild(wrap);
+
+  groups.forEach(gp=>{
+    const name=gp.querySelector('.gt').textContent.trim();
+    if(name==='调节盘'||name==='播放'||name==='表情') return;
+    gp.classList.add('collapsed','sub');
+    cbody.appendChild(gp);
+  });
+}
+document.getElementById('langBtn').onclick=()=>{
+  lang=lang==='en'?'zh':'en';
+  try{localStorage.setItem('face-lang',lang);}catch(e){}
+  applyLang();
+};
+applyLang();
+refreshPad();
+document.body.classList.add('hide-ui');      // 默认收起面板
+startPlay('tour');                           // 默认播放全部表情
+setTimeout(()=>{const h=document.getElementById('hint');if(h)h.style.opacity=0;},8000);
+})();
+</script>
+</body>
+</html>
