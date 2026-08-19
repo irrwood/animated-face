@@ -4,6 +4,8 @@
 
 A single-file animated face playground. No dependencies, no build step — open `index.html` and it runs.
 
+**▶ [在线体验 / Live demo](https://irrwood.github.io/animated-face/)**
+
 ![face](https://img.shields.io/badge/deps-0-brightgreen) ![size](https://img.shields.io/badge/single%20file-~64KB-blue) ![license](https://img.shields.io/badge/license-MIT-black)
 
 ---
@@ -16,9 +18,11 @@ A single-file animated face playground. No dependencies, no build step — open 
 
 ## 跑起来
 
+直接开 [在线版](https://irrwood.github.io/animated-face/)，或者：
+
 ```bash
-open index.html          # macOS
-# 或者把文件拖进任意浏览器
+git clone https://github.com/irrwood/animated-face.git
+open animated-face/index.html      # macOS，或把文件拖进任意浏览器
 ```
 
 默认全屏播放全部表情、面板收起。右上角 ☰ 或按 `H` 打开面板。
