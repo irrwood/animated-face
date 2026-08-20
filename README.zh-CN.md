@@ -108,6 +108,19 @@ PNG 截帧、13 秒 WebM 录屏、复制配置 JSON、复制带参数的链接�
 
 标题栏 `EN` / `中` 一键切换，界面全部文案都会跟着变，选择记在 localStorage。
 
+## macOS 屏保
+
+同一张脸做成屏保 —— 一个 `.saver` bundle，内嵌 `WKWebView` 加载同一份页面：
+
+```bash
+cd screensaver && ./build.sh
+cp -R AnimatedFace.saver ~/Library/Screen\ Savers/
+```
+
+然后 **系统设置 → 屏幕保护程序 → 其他 → Animated Face**。屏保模式下发呆间隔拉长到
+**4.5 倍**（表情之间安静 11~30 秒，偶尔 30~60 秒），因为挂在墙上的脸每四秒做个鬼脸会很烦。
+细节见 [screensaver/README.md](screensaver/README.md)。
+
 ## License
 
 MIT

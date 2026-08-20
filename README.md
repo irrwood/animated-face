@@ -108,6 +108,20 @@ There is an easter egg. Go find it.
 
 `EN` / `中` in the title bar switches the whole interface. The choice is remembered in localStorage.
 
+## macOS screen saver
+
+The same face, as a screen saver — a `.saver` bundle wrapping the page in a `WKWebView`:
+
+```bash
+cd screensaver && ./build.sh
+cp -R AnimatedFace.saver ~/Library/Screen\ Savers/
+```
+
+Then **System Settings → Screen Saver → Other → Animated Face**. Idle gaps are stretched
+4.5× in screen-saver mode (≈11–30s of quiet between expressions), because a face that
+pulls a new expression every four seconds gets annoying on a wall. Details in
+[screensaver/README.md](screensaver/README.md).
+
 ## License
 
 MIT

@@ -96,6 +96,8 @@
     background:rgba(20,22,26,.94);border:1px solid var(--line);color:var(--txt);
     padding:8px 14px;border-radius:9px;font-size:12px;opacity:0;pointer-events:none;transition:.25s}
   #toast.on{opacity:1;transform:translate(-50%,0)}
+  body.saver #panel,body.saver #handle,body.saver #hint,body.saver #toast{display:none}
+  body.saver{cursor:none}
 
 
   /* ===== 点阵调节盘（面板内）===== */
@@ -241,7 +243,7 @@ const DEFAULTS={
   body:false, bodyColor:'#0e0f12', bodySize:.42, wobble:.035,
   blinkRate:14, blinkSpeed:1, lookRate:1, lookRange:.055,
   floatAmp:.010, floatSpeed:1, breath:.024, jitter:.30, tilt:.5, spring:15,
-  follow:true, hop:true, autoExpr:false, autoEvery:4,
+  follow:true, hop:true, autoExpr:false, autoEvery:4, idleMul:1,
   transition:'stage', animScale:1, fadeTime:.13
 };
 const cfg=Object.assign({},DEFAULTS);
@@ -351,6 +353,7 @@ const CONTROLS={
            ['jitter','微抖动',0,1.5,.02,v=>v.toFixed(2)],
            ['tilt','歪头',0,1.6,.02,v=>v.toFixed(2)],
            ['spring','形变速度',3,30,.5,v=>v.toFixed(1)],
+           ['idleMul','发呆倍率',1,10,.5,v=>v.toFixed(1)+'×'],
            ['@toggle','follow','眼睛跟随鼠标'],
            ['@toggle','hop','偶尔弹跳']]
 };
@@ -383,7 +386,7 @@ const DICT={
  '显示身体':'Show body','身体大小':'Body size','果冻抖动':'Wobble',
  '动态':'Motion','眨眼频率':'Blink rate','眨眼速度':'Blink speed','视线活跃度':'Gaze rate',
  '视线幅度':'Gaze range','漂浮幅度':'Float','漂浮速度':'Float speed','呼吸':'Breathe',
- '微抖动':'Jitter','歪头':'Head tilt','形变速度':'Morph speed','眼睛跟随鼠标':'Follow cursor',
+ '微抖动':'Jitter','发呆倍率':'Idle multiplier','歪头':'Head tilt','形变速度':'Morph speed','眼睛跟随鼠标':'Follow cursor',
  '偶尔弹跳':'Occasional hop','/分':'/min',
  '导出':'Export','复制配置':'Copy config','复制链接':'Copy link','导出 PNG':'Export PNG',
  '录制 13s':'Record 13s','恢复默认':'Reset',
@@ -985,7 +988,7 @@ function naturalNext(){
   const st=play.st;
   if(st.rest){                                                    // 大部分时间在发呆：眼睛自己乱看、眨眼、飘
     st.rest=false;
-    return ['idle', Math.random()<.25 ? rand(7,13) : rand(2.4,6.5)];   // 偶尔发很久的呆
+    return ['idle', (Math.random()<.25 ? rand(7,13) : rand(2.4,6.5))*cfg.idleMul];  // 偶尔发很久的呆
   }
   const k=naturalPick(st.last); st.last=k;
   st.rest=Math.random()<.9;                                       // 几乎每次演完都要歇一会儿
@@ -1265,7 +1268,17 @@ document.getElementById('langBtn').onclick=()=>{
 applyLang();
 refreshPad();
 document.body.classList.add('hide-ui');      // 默认收起面板
-startPlay('tour');                           // 默认播放全部表情
+/* —— 屏保模式：无任何界面、自然播放、发呆间隔拉长 —— */
+const SAVER=/[?&]saver=1/.test(location.search)||!!window.__SAVER__;
+if(SAVER){
+  document.body.classList.add('saver');
+  const mul=parseFloat((/[?&]idle=([\d.]+)/.exec(location.search)||[])[1]);
+  cfg.idleMul=isFinite(mul)?mul:(+window.__SAVER_IDLE__||4.5);   // 屏保默认发呆 ×4.5
+  cfg.follow=false; syncUI();
+  startPlay('natural');
+}else{
+  startPlay('tour');                         // 默认播放全部表情
+}
 setTimeout(()=>{const h=document.getElementById('hint');if(h)h.style.opacity=0;},8000);
 })();
 </script>
