@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -357,10 +357,10 @@ const CONTROLS={
 
 
 /* ================= 中 / EN ================= */
-let lang='zh'; try{ lang=localStorage.getItem('face-lang')||'zh'; }catch(e){}
+let lang='en'; try{ lang=localStorage.getItem('face-lang')||'en'; }catch(e){}   // 默认英文，用户切过就记住
 const DICT={
  '动画表情':'Animated Face','隐藏':'Hide',
- '调节盘':'Dial','播放':'Playback','表情':'Expressions','自定义':'Custom',
+ '调节盘':'Dial','空闲时自然演':'Auto when idle','播放':'Playback','表情':'Expressions','自定义':'Custom',
  '▶ 怀旧（12.5s 循环）':'▶ Nostalgia (12.5s loop)','■ 停止（正在播放怀旧）':'■ Stop (Nostalgia)',
  '▶ 全部表情依次播放':'▶ Play all in order','■ 停止（正在巡演全部表情）':'■ Stop (Playing all)',
  '▶ 自然模式（随机表情随机时长）':'▶ Natural (random)','■ 停止（正在自然播放）':'■ Stop (Natural)',

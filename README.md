@@ -1,112 +1,112 @@
-# 动画表情 · Animated Face
+# Animated Face
 
-一个单文件的表情动画播放器 / 调参台。零依赖、零构建，一个 `index.html` 双击就能跑。
+**English** · [简体中文](README.zh-CN.md)
 
 A single-file animated face playground. No dependencies, no build step — open `index.html` and it runs.
 
-**▶ [在线体验 / Live demo](https://irrwood.github.io/animated-face/)**
+**▶ [Live demo](https://irrwood.github.io/animated-face/)**
 
-![face](https://img.shields.io/badge/deps-0-brightgreen) ![size](https://img.shields.io/badge/single%20file-~64KB-blue) ![license](https://img.shields.io/badge/license-MIT-black)
+![deps](https://img.shields.io/badge/deps-0-brightgreen) ![size](https://img.shields.io/badge/single%20file-~64KB-blue) ![license](https://img.shields.io/badge/license-MIT-black)
 
 ---
 
-## 这是什么
+## What it is
 
-一张黑底白眼的脸，会眨眼、会到处看、会打哈欠、会流口水然后把口水舔掉。所有表情都是 Canvas 实时画出来的几何图形，**没有一张图片、没有一帧关键帧动画**。
+A face — white eyes on black — that blinks, glances around, yawns, drools, and then licks the drool away. Every expression is geometry drawn live on a canvas: **no images, no keyframes**.
 
-原型是一段 12.5 秒的 GIF / 20.4 秒的 MP4，本项目把它逐帧拆开量了尺寸和时序，再用代码重新实现，因此可以任意换色、改比例、调节奏，也可以无限延伸出原片里没有的表情。
+It started as a 12.5-second GIF and a 20.4-second MP4. Both were taken apart frame by frame to measure the geometry and the timing, then rebuilt in code — so you can recolour it, restyle it, retime it, and extend it with expressions the original never had.
 
-## 跑起来
+## Run it
 
-直接开 [在线版](https://irrwood.github.io/animated-face/)，或者：
+Open the [live demo](https://irrwood.github.io/animated-face/), or:
 
 ```bash
 git clone https://github.com/irrwood/animated-face.git
-open animated-face/index.html      # macOS，或把文件拖进任意浏览器
+open animated-face/index.html      # macOS, or drag the file into any browser
 ```
 
-默认全屏播放全部表情、面板收起。右上角 ☰ 或按 `H` 打开面板。
+It starts full-screen, playing every expression in turn, with the panel collapsed. Press `H` or hit ☰ in the corner to open the panel.
 
-## 16 个表情
+## 16 expressions
 
 | | | | |
 |---|---|---|---|
-| 待机 | 挤眼 | 眯眼笑 | 打哈欠 |
-| 流口水 | 舔一圈 | 微笑 | 偷看 |
-| 惊讶 | 难过 | 生气 | 困倦 |
-| 怀疑 | 单眼眨 | 爱心 | 晕 |
+| Idle | Squint wink | Happy squint | Yawn |
+| Drool | Lick | Smile | Peek |
+| Surprised | Sad | Angry | Sleepy |
+| Doubtful | Wink | Heart | Dizzy |
 
-前七个来自原片，其余是扩展。
+The first seven come from the original animation; the rest are additions.
 
-## 三种播放模式
+## Three playback modes
 
-- **怀旧** — 按原片的时间轴复演，12.5 秒循环，段落时长全部取自逐帧实测
-- **全部表情依次播放** — 16 个挨个演一遍
-- **自然模式** — 加权随机挑表情、随机时长，中间穿插 2.4~6.5 秒（偶尔 7~13 秒）的发呆，空闲占七成左右
+- **Nostalgia** — replays the original timeline, a 12.5-second loop, with every segment length taken from the frame-by-frame measurements
+- **Play all in order** — walks through all 16
+- **Natural** — weighted-random picks with random durations, separated by 2.4–6.5 second idle gaps (occasionally 7–13 seconds). Roughly 70% of the time is idle, which is what makes it read as alive
 
-另有**点阵调节盘**：4×4 的点对应 16 个表情，拖动白色滑块选点，**当前表情演完才会切过去**，不会被打断。
+There is also a **dot dial**: a 4×4 grid where each dot is an expression. Drag the white puck to pick one — **the current expression finishes before the new one starts**, so nothing is ever cut off mid-animation.
 
-## 动画是怎么组织的
+## How the animation is built
 
-每个表情都有**进场 / 保持 / 出场**三个阶段，而且每个**部件**（眼睛、嘴线、口水、舌头、大口）各有独立的延迟、时长和缓动曲线。切换表情时是「当前的先收回去，再放新的进来」，全程可见形变。
+Every expression has an **enter / hold / exit** phase, and every *part* — eyes, mouth line, drool, tongue, open mouth — has its own delay, duration and easing curve. Switching expressions retracts the current one before the new one enters, so the transition is a visible deformation rather than a cut.
 
-三种转场可选：收放过渡（默认）、直接形变、淡出淡入（原片的做法：2 帧淡出 + 2 帧空 + 3 帧淡入）。
+Three transition styles: retract-and-enter (default), direct morph, and fade (the original's trick: 2 frames out, 2 blank, 3 frames in).
 
-### 从原片量出来的关键数值
+### Measurements taken from the source animation
 
-所有几何量都以**眼睛直径**为标尺，因此与分辨率无关。
+Every dimension is expressed relative to the **eye diameter**, so it is resolution-independent.
 
-| 项目 | 实测值 |
+| | Measured |
 |---|---|
-| 圆眼直径 | 46px @400×300 → `0.153 × min(w,h)` |
-| 眼距 / 眼睛直径 | 3.50 |
-| 打哈欠 外径 | 0.345 × min(w,h) |
-| 打哈欠 环粗 | **恒定** = 满口直径的 6.9%（不随张开程度缩放，所以刚张开时是一个实心点） |
-| 打哈欠 张开 / 保持 / 合上 | 0.30s / 0.70s / 0.27s |
-| 口内舌头 | 椭圆 `(0, +0.46R)`，半轴 `0.72R × 0.40R`，被内圈裁切 |
-| 上排 4 颗牙 | x 中心 −0.52 / −0.19 / +0.23 / +0.57 R（手绘的不规则间距） |
-| 微笑弧宽 / 垂度比 | 0.98 眼径 / 0.081 |
-| 嘴线线宽 | 0.098 眼径，流口水时涨到 **0.346**（3.5 倍） |
-| 口水线长度 | 2.19 眼径，1.85 秒长成 |
-| 舌头舔一圈 | 绕嘴线上方的固定圆心从 −42° 摆到 +66°，0.45 秒 |
-| 环 / 舌 / 吐出的舌 | `#EB4100` / `#EF7D71` / `#EC301A` |
+| Eye diameter | 46px @400×300 → `0.153 × min(w,h)` |
+| Eye spacing / eye diameter | 3.50 |
+| Yawn outer diameter | 0.345 × min(w,h) |
+| Yawn ring thickness | **constant** at 6.9% of the fully-open diameter — it does *not* scale with how far the mouth is open, so the mouth starts as a solid dot |
+| Yawn open / hold / close | 0.30s / 0.70s / 0.27s |
+| Inner tongue | ellipse at `(0, +0.46R)`, semi-axes `0.72R × 0.40R`, clipped to the inner circle |
+| Upper fangs | x centres at −0.52 / −0.19 / +0.23 / +0.57 R — the irregular spacing of the hand-drawn original |
+| Smile arc width / sag ratio | 0.98 eye-diameters / 0.081 |
+| Mouth stroke width | 0.098 eye-diameters, rising to **0.346** while drooling (3.5×) |
+| Drool length | 2.19 eye-diameters, grown over 1.85s |
+| Tongue lick | rotates about a fixed pivot above the mouth line, −42° → +66°, in 0.45s |
+| Ring / inner tongue / stuck-out tongue | `#EB4100` / `#EF7D71` / `#EC301A` |
 
-### 几个实现上的点
+### Implementation notes
 
-- **眼睛形状插值**：圆、爱心、叉都写成「角度 → 半径」的极坐标函数，逐点 `lerp` 连成多边形，所以爱心是从圆**长出心尖**、晕是从圆**裂开**，不是两张图叠化
-- **眼皮**用 `destination-out` 擦除，眨眼是上眼皮压下来（留下底部的月牙），和真实眼睛一致
-- **舌头**是一根粗线，中段和舌尖各挂一个阻尼弹簧去追目标点，甩起来会滞后、停下会回弹；收回时弹簧变硬，「嗖」一下缩进嘴里；还有一根安全绳防止参数极端时飞出去
-- **舌头遮罩**：用嘴的曲线做 clip，只画嘴线以下的部分，所以看起来是从嘴里伸出来的
-- 底噪一直在跑：随机扫视、眨眼（含 22% 概率连眨两下）、漂浮、呼吸、微抖、偶尔弹跳
+- **Eye shapes interpolate.** Circle, heart and cross are each written as a polar radius function (angle → radius) and lerped point by point, so the heart *grows its point* out of the circle and the dizzy cross *splits open* — neither is a crossfade between two sprites.
+- **Eyelids erase** with `destination-out`. A blink is the upper lid coming down, leaving the bottom crescent — the same way a real eye closes.
+- **The tongue is a thick stroked line** whose midpoint and tip each chase their target through a damped spring, so it lags when it swings and rebounds when it stops. The spring stiffens on retraction so it snaps back into the mouth, and a leash keeps it from flying off under extreme settings.
+- **The tongue is clipped** to the mouth curve, so it appears to come out of the mouth rather than sit on top of the face.
+- A layer of idle behaviour always runs underneath: random saccades, blinks (22% chance of a double blink), floating, breathing, jitter and the occasional hop.
 
-## 面板能调什么
+## What the panel exposes
 
-眼睛（大小 / 宽高比 / 圆角 / 间距 / 垂直位置 / 发光）、嘴巴（大小 / 位置 / 线宽）、8 个颜色、身体（果冻球）、动态（眨眼频率与速度、视线活跃度与幅度、漂浮、呼吸、抖动、歪头、形变速度、跟随鼠标、弹跳）、进出场时长。
+Eyes (size, aspect, roundness, spacing, vertical position, glow), mouth (size, position, stroke width), 8 colours, body (a wobbling jelly blob), motion (blink rate and speed, gaze rate and range, float, breathe, jitter, head tilt, morph speed, cursor following, hop), and transition timings.
 
-4 个预设：默认 / 极简 / 机器人 / 果冻。
+Four presets: Default / Minimal / Robot / Jelly.
 
-配置存在 URL hash 和 localStorage 里，「复制链接」可以把当前这套参数分享给别人。
+Settings live in the URL hash and in localStorage, so "Copy link" hands someone else your exact configuration.
 
-## 导出
+## Export
 
-PNG 截帧、13 秒 WebM 录屏、复制配置 JSON、复制带参数的链接。
+PNG still, 13-second WebM recording, config JSON, or a link with the settings baked in.
 
-## 快捷键
+## Keyboard
 
-| 键 | 作用 |
+| Key | |
 |---|---|
-| `1`–`9` `0` `q` `w` `e` `a` `t` `p` | 切换表情 |
-| `R` | 播放怀旧序列 |
-| `空格` | 暂停 |
-| `H` | 显示 / 隐藏面板 |
-| `B` | 立刻眨一下 |
-| 点击画面 | 反应一下 |
+| `1`–`9` `0` `q` `w` `e` `a` `t` `p` | switch expression |
+| `R` | play the nostalgia sequence |
+| `Space` | pause |
+| `H` | show / hide the panel |
+| `B` | blink now |
+| click the face | poke it |
 
-还有个彩蛋，自己找。
+There is an easter egg. Go find it.
 
-## 中英双语
+## Bilingual UI
 
-标题栏 `EN` / `中` 一键切换，界面全部文案都会跟着变，选择记在 localStorage。
+`EN` / `中` in the title bar switches the whole interface. The choice is remembered in localStorage.
 
 ## License
 
