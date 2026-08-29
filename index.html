@@ -854,11 +854,12 @@ function draw(){
 }
 let fa=0,fn=0;const fpsEl=document.getElementById('fps'),phEl=document.getElementById('phaseInfo');
 const PHN={in:'进场',hold:'保持',out:'出场'};
-function frame(now){
-  requestAnimationFrame(frame);now/=1000;
-  const dt=Math.min(now-last,.05);last=now;
+let lastTickAt=0;
+function tick(nowSec){
+  const dt=Math.min(nowSec-last,.05); last=nowSec;
   if(!paused)update(dt);
   draw();
+  lastTickAt=performance.now();
   fa+=dt;fn++;
   if(fa>.25){
     fpsEl.textContent=Math.round(fn/fa)+' fps';fa=0;fn=0;
@@ -868,6 +869,15 @@ function frame(now){
     if(bar) bar.style.width=(phase===HOLD?100:(phase===IN?pt/du*100:(1-pt/du)*100))+'%';
   }
 }
+function frame(now){ requestAnimationFrame(frame); tick(now/1000); }
+/* 屏保宿主里 WebKit 可能判定窗口不可见而挂起 rAF，此时由原生的逐帧心跳兜底驱动。
+   返回 true 表示这一拍是原生推的（rAF 已停摆），原生据此决定心跳快慢。 */
+window.__kick=function(){
+  const now=performance.now();
+  if(now-lastTickAt<=40) return false;
+  tick(now/1000);
+  return true;
+};
 requestAnimationFrame(frame);
 
 /* ================= 交互 ================= */

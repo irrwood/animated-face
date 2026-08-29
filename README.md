@@ -113,14 +113,17 @@ There is an easter egg. Go find it.
 The same face, as a screen saver — a `.saver` bundle wrapping the page in a `WKWebView`:
 
 ```bash
-cd screensaver && ./build.sh
-cp -R AnimatedFace.saver ~/Library/Screen\ Savers/
+cd screensaver && ./build.sh && ./install.sh
 ```
 
 Then **System Settings → Screen Saver → Other → Animated Face**. Idle gaps are stretched
 4.5× in screen-saver mode (≈11–30s of quiet between expressions), because a face that
-pulls a new expression every four seconds gets annoying on a wall. Details in
-[screensaver/README.md](screensaver/README.md).
+pulls a new expression every four seconds gets annoying on a wall.
+
+If a display ever gets stuck showing the screen saver, press a key — real input is the
+only thing that clears it. That is Apple's screen-saver lifecycle bug; what is known
+about it, and the three detection approaches that were measured and failed, are written
+up in [screensaver/README.md](screensaver/README.md).
 
 ## License
 
